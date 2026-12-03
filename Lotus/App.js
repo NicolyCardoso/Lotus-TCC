@@ -122,6 +122,16 @@ export default function App() {
   const [plantaSelecionada, setPlantaSelecionada] = useState(null);
   const [projetoSelecionado, setProjetoSelecionado] = useState(null);
 
+  // Estados do catálogo de plantas: ficam no App para não serem reiniciados.
+  const [plantas, setPlantas] = useState(plantasIniciais);
+  const [buscaPlanta, setBuscaPlanta] = useState('');
+  const [categoriaAtiva, setCategoriaAtiva] = useState('Todas');
+  const [nomePlanta, setNomePlanta] = useState('');
+  const [categoriaPlanta, setCategoriaPlanta] = useState('Internas');
+  const [luz, setLuz] = useState('');
+  const [agua, setAgua] = useState('');
+  const [imagem, setImagem] = useState('');
+
   // Carrega os projetos salvos quando o aplicativo inicia.
   useEffect(() => {
     async function carregar() {
@@ -586,16 +596,6 @@ export default function App() {
   // ------------------------------------------
 
   function Plantas() {
-    const [plantas, setPlantas] = useState(plantasIniciais);
-    const [buscaPlanta, setBuscaPlanta] = useState('');
-    const [categoriaAtiva, setCategoriaAtiva] = useState('Todas');
-
-    const [nomePlanta, setNomePlanta] = useState('');
-    const [categoriaPlanta, setCategoriaPlanta] = useState('Internas');
-    const [luz, setLuz] = useState('');
-    const [agua, setAgua] = useState('');
-    const [imagem, setImagem] = useState('');
-
     const categoriasPlantas = [
       'Todas',
       'Internas',
@@ -2064,5 +2064,3 @@ botaoExcluirPerfilTexto: {
   fontWeight: 'bold',
 },
 });
-
-
