@@ -1,6 +1,64 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Cria uma chave exclusiva para cada usuário.
+const CHAVE_USUARIOS = '@lotus:usuarios';
+
+// ------------------------------------------
+// CONTAS DE USUÁRIO (CADASTRO E LOGIN)
+// ------------------------------------------
+
+export async function cadastrarUsuario({ nome, email, senha }) {
+  const emailFormatado = email.trim().toLowerCase();
+  const dados = await AsyncStorage.getItem(CHAVE_USUARIOS);
+  const usuarios = dados ? JSON.parse(dados) : [];
+
+  const jaExiste = usuarios.some((u) => u.email === emailFormatado);
+  if (jaExiste) {
+    throw new Error('Este e-mail já está cadastrado.');
+  }
+
+  const novoUsuario = {
+    id: Date.now().toString(),
+    nome: nome.trim(),
+    email: emailFormatado,
+    senha,
+  };
+
+  await AsyncStorage.setItem(
+    CHAVE_USUARIOS,
+    JSON.stringify([...usuarios, novoUsuario])
+  );
+
+  return {
+    id: novoUsuario.id,
+    nome: novoUsuario.nome,
+    email: novoUsuario.email,
+  };
+}
+
+export async function loginUsuario({ email, senha }) {
+  const emailFormatado = email.trim().toLowerCase();
+  const dados = await AsyncStorage.getItem(CHAVE_USUARIOS);
+  const usuarios = dados ? JSON.parse(dados) : [];
+
+  const encontrado = usuarios.find(
+    (u) => u.email === emailFormatado && u.senha === senha
+  );
+
+  if (!encontrado) {
+    throw new Error('E-mail ou senha incorretos.');
+  }
+
+  return {
+    id: encontrado.id,
+    nome: encontrado.nome,
+    email: encontrado.email,
+  };
+}
+
+// ------------------------------------------
+// PROJETOS POR USUÁRIO
+// ------------------------------------------
+
 function obterChaveProjetos(usuarioId) {
   return `@lotus:projetos:${usuarioId}`;
 }
