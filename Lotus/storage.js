@@ -1,12 +1,12 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const CHAVE_PROJETOS = '@lotus:projetos';
+const chave_projetos = '@lotus:projetos';
 
 export async function salvarProjetos(projetos) {
   try {
     await AsyncStorage.setItem(
-      CHAVE_PROJETOS,
+      chave_projetos,
       JSON.stringify(projetos)
     );
   } catch (error) {
@@ -16,7 +16,7 @@ export async function salvarProjetos(projetos) {
 
 export async function carregarProjetos() {
   try {
-    const dados = await AsyncStorage.getItem(CHAVE_PROJETOS);
+    const dados = await AsyncStorage.getItem(chave_projetos);
     return dados ? JSON.parse(dados) : [];
   } catch (error) {
     console.error('Erro ao carregar projetos:', error);
