@@ -1,12 +1,18 @@
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const chave_projetos = '@lotus:projetos';
+// Cria uma chave exclusiva para cada usuário.
+function obterChaveProjetos(usuarioId) {
+  return `@lotus:projetos:${usuarioId}`;
+}
 
-// Busca os projetos salvos
-export async function carregarProjetos() {
+// Busca os projetos do usuário conectado.
+export async function carregarProjetos(usuarioId) {
   try {
-    const dados = await AsyncStorage.getItem(chave_projetos);
+    if (!usuarioId) return [];
+
+    const dados = await AsyncStorage.getItem(
+      obterChaveProjetos(usuarioId)
+    );
 
     return dados ? JSON.parse(dados) : [];
   } catch (error) {
@@ -15,11 +21,13 @@ export async function carregarProjetos() {
   }
 }
 
-// Salva a lista de projetos
-export async function salvarProjetos(projetos) {
+// Salva os projetos do usuário conectado.
+export async function salvarProjetos(projetos, usuarioId) {
   try {
+    if (!usuarioId) return false;
+
     await AsyncStorage.setItem(
-      chave_projetos,
+      obterChaveProjetos(usuarioId),
       JSON.stringify(projetos)
     );
 
@@ -30,10 +38,12 @@ export async function salvarProjetos(projetos) {
   }
 }
 
-// Atualiza as informações de um projeto pelo ID
-export async function atualizarProjeto(id, dadosAtualizados) {
+// Atualiza um projeto pelo ID.
+export async function atualizarProjeto(id, dadosAtualizados, usuarioId) {
   try {
-    const projetos = await carregarProjetos();
+    if (!usuarioId) return null;
+
+    const projetos = await carregarProjetos(usuarioId);
 
     const projetosAtualizados = projetos.map((projeto) => {
       if (String(projeto.id) === String(id)) {
@@ -46,10 +56,7 @@ export async function atualizarProjeto(id, dadosAtualizados) {
       return projeto;
     });
 
-    await AsyncStorage.setItem(
-      chave_projetos,
-      JSON.stringify(projetosAtualizados)
-    );
+    await salvarProjetos(projetosAtualizados, usuarioId);
 
     return projetosAtualizados;
   } catch (error) {
@@ -58,19 +65,18 @@ export async function atualizarProjeto(id, dadosAtualizados) {
   }
 }
 
-// Exclui um projeto pelo ID
-export async function excluirProjeto(id) {
+// Exclui um projeto pelo ID.
+export async function excluirProjeto(id, usuarioId) {
   try {
-    const projetos = await carregarProjetos();
+    if (!usuarioId) return null;
+
+    const projetos = await carregarProjetos(usuarioId);
 
     const projetosAtualizados = projetos.filter(
       (projeto) => String(projeto.id) !== String(id)
     );
 
-    await AsyncStorage.setItem(
-      chave_projetos,
-      JSON.stringify(projetosAtualizados)
-    );
+    await salvarProjetos(projetosAtualizados, usuarioId);
 
     return projetosAtualizados;
   } catch (error) {
