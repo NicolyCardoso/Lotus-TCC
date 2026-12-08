@@ -118,6 +118,66 @@ const SOMBRA_SUAVE = Platform.select({
 });
 
 // ------------------------------------------
+// UTILITÁRIOS DE DATA E MOEDA
+// ------------------------------------------
+
+function formatarMoeda(valor) {
+  const num = Number(valor) || 0;
+  return num.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+}
+
+function formatarDataCurta(isoString) {
+  if (!isoString) return '';
+  const data = new Date(isoString);
+  if (Number.isNaN(data.getTime())) return '';
+  const dia = String(data.getDate()).padStart(2, '0');
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  return `${dia}/${mes}`;
+}
+
+function calcularStatusRega(planta) {
+  const intervalo = Number(planta.intervaloRegaDias) || 0;
+  if (!intervalo) return null;
+
+  if (!planta.ultimaRega) {
+    return { texto: `A cada ${intervalo}d • Aguardando 1ª rega`, atrasada: false };
+  }
+
+  const ultima = new Date(planta.ultimaRega);
+  const proxima = new Date(ultima);
+  proxima.setDate(proxima.getDate() + intervalo);
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const proximaLimpa = new Date(proxima);
+  proximaLimpa.setHours(0, 0, 0, 0);
+
+  const diffDias = Math.round(
+    (proximaLimpa.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24)
+  );
+
+  if (diffDias < 0) {
+    return {
+      texto: `Rega atrasada (${Math.abs(diffDias)}d)`,
+      atrasada: true,
+    };
+  }
+  if (diffDias === 0) {
+    return { texto: 'Regar hoje!', atrasada: true };
+  }
+  if (diffDias === 1) {
+    return { texto: 'Próxima rega: amanhã', atrasada: false };
+  }
+  return {
+    texto: `Próxima rega: ${formatarDataCurta(proxima.toISOString())} (em ${diffDias}d)`,
+    atrasada: false,
+  };
+}
+
+// ------------------------------------------
 // CONTEÚDOS INICIAIS
 // ------------------------------------------
 
@@ -670,6 +730,10 @@ const plantasIniciais = [
     categoria: 'Internas',
     luz: 'Luz indireta',
     agua: '1 a 2x por semana',
+    intervaloRegaDias: 4,
+    ultimaRega: null,
+    petFriendly: false,
+    diario: [],
     imagem:
       'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600',
   },
@@ -679,6 +743,10 @@ const plantasIniciais = [
     categoria: 'Fáceis de cuidar',
     luz: 'Meia-sombra',
     agua: 'Solo seco ao toque',
+    intervaloRegaDias: 5,
+    ultimaRega: null,
+    petFriendly: false,
+    diario: [],
     imagem:
       'https://images.unsplash.com/photo-1614594895304-fe7116ac3b47?w=600',
   },
@@ -688,15 +756,23 @@ const plantasIniciais = [
     categoria: 'Fáceis de cuidar',
     luz: 'Sol ou sombra',
     agua: 'Pouca água',
+    intervaloRegaDias: 10,
+    ultimaRega: null,
+    petFriendly: false,
+    diario: [],
     imagem:
       'https://images.unsplash.com/photo-1593482892290-f54927ae2b3d?w=600',
   },
   {
     id: '4',
-    nome: 'Lírio-da-paz',
+    nome: 'Peperômia',
     categoria: 'Internas',
     luz: 'Luz indireta',
     agua: 'Solo levemente úmido',
+    intervaloRegaDias: 5,
+    ultimaRega: null,
+    petFriendly: true,
+    diario: [],
     imagem:
       'https://images.unsplash.com/photo-1593691509543-c55fb32e5cee?w=600',
   },
@@ -714,23 +790,34 @@ export default function App() {
   const C = modoNoturno ? TEMAS.escuro : TEMAS.claro;
   const styles = useMemo(() => createStyles(C, modoNoturno), [C, modoNoturno]);
 
-  // Projetos
+  // Projetos (Campos principais + Medidas + Orçamento)
   const [projetos, setProjetos] = useState([]);
   const [nome, setNome] = useState('');
   const [ambiente, setAmbiente] = useState('');
   const [descricao, setDescricao] = useState('');
+  const [largura, setLargura] = useState('');
+  const [comprimento, setComprimento] = useState('');
+  const [peDireito, setPeDireito] = useState('');
+  const [incidenciaSol, setIncidenciaSol] = useState('Luz indireta');
+  const [orcamentoEstimado, setOrcamentoEstimado] = useState('');
   const [paletaProjeto, setPaletaProjeto] = useState([]);
   const [numeroPaletaProjeto, setNumeroPaletaProjeto] = useState(null);
   const [inspiracaoProjeto, setInspiracaoProjeto] = useState('');
   const [projetoSelecionado, setProjetoSelecionado] = useState(null);
   const [editandoId, setEditandoId] = useState(null);
 
+  // Inputs internos dos detalhes de um Projeto (Checklist, Gastos e Plantas)
+  const [novaTarefaTexto, setNovaTarefaTexto] = useState('');
+  const [novoGastoNome, setNovoGastoNome] = useState('');
+  const [novoGastoValor, setNovoGastoValor] = useState('');
+  const [seletorPlantaProjetoId, setSeletorPlantaProjetoId] = useState(null);
+
   // Inspirações
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState('Todos');
   const [inspiracaoSelecionada, setInspiracaoSelecionada] = useState(null);
 
-  // Plantas
+  // Plantas (Catálogo + Rega + Pet Friendly + Diário)
   const [plantas, setPlantas] = useState(plantasIniciais);
   const [buscaPlanta, setBuscaPlanta] = useState('');
   const [categoriaAtiva, setCategoriaAtiva] = useState('Todas');
@@ -738,7 +825,11 @@ export default function App() {
   const [categoriaPlanta, setCategoriaPlanta] = useState('Internas');
   const [luz, setLuz] = useState('');
   const [agua, setAgua] = useState('');
+  const [intervaloRega, setIntervaloRega] = useState('4');
+  const [petFriendlyCadastro, setPetFriendlyCadastro] = useState(true);
   const [imagem, setImagem] = useState('');
+  const [plantaDiarioAbertaId, setPlantaDiarioAbertaId] = useState(null);
+  const [novaNotaDiario, setNovaNotaDiario] = useState('');
 
   // Conta e autenticação
   const [usuario, setUsuario] = useState(null);
@@ -752,7 +843,7 @@ export default function App() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erroAuth, setErroAuth] = useState('');
 
-  // Restaura a sessão, o tema e os projetos da conta conectada.
+  // Restaura a sessão, o tema, os projetos e as plantas da conta conectada.
   useEffect(() => {
     async function restaurarSessao() {
       try {
@@ -768,6 +859,16 @@ export default function App() {
             setUsuario(sessao.usuario);
             const dados = await carregarProjetos(sessao.usuario.id);
             setProjetos(Array.isArray(dados) ? dados : []);
+
+            const plantasSalvas = await AsyncStorage.getItem(
+              `@lotus:plantas:${sessao.usuario.id}`
+            );
+            if (plantasSalvas) {
+              const listaPlantas = JSON.parse(plantasSalvas);
+              if (Array.isArray(listaPlantas) && listaPlantas.length > 0) {
+                setPlantas(listaPlantas);
+              }
+            }
           }
         }
       } catch (erro) {
@@ -807,6 +908,21 @@ export default function App() {
     }
   }
 
+  // Atualiza e salva o catálogo de plantas do usuário.
+  async function atualizarPlantas(lista) {
+    setPlantas(lista);
+    if (!usuario?.id) return;
+
+    try {
+      await AsyncStorage.setItem(
+        `@lotus:plantas:${usuario.id}`,
+        JSON.stringify(lista)
+      );
+    } catch (erro) {
+      console.error('Erro ao salvar plantas:', erro);
+    }
+  }
+
   // Realiza o login com os dados salvos no storage.
   async function fazerLogin() {
     if (!emailAuth.trim() || !senhaAuth) {
@@ -831,6 +947,14 @@ export default function App() {
 
       const projetosSalvos = await carregarProjetos(dadosUsuario.id);
       setProjetos(Array.isArray(projetosSalvos) ? projetosSalvos : []);
+
+      const plantasSalvas = await AsyncStorage.getItem(
+        `@lotus:plantas:${dadosUsuario.id}`
+      );
+      setPlantas(
+        plantasSalvas ? JSON.parse(plantasSalvas) : plantasIniciais
+      );
+
       setTela('inicio');
       setEmailAuth('');
       setSenhaAuth('');
@@ -878,6 +1002,7 @@ export default function App() {
       );
       setUsuario(dadosUsuario);
       setProjetos([]);
+      setPlantas(plantasIniciais);
       setTela('inicio');
       setNomeCadastro('');
       setEmailAuth('');
@@ -907,6 +1032,7 @@ export default function App() {
     }
     setUsuario(null);
     setProjetos([]);
+    setPlantas(plantasIniciais);
     setTela('inicio');
     setModoAuth('login');
     setNomeCadastro('');
@@ -914,6 +1040,20 @@ export default function App() {
     setSenhaAuth('');
     setConfirmarSenha('');
     setErroAuth('');
+  }
+
+  function limparFormularioProjeto() {
+    setNome('');
+    setAmbiente('');
+    setDescricao('');
+    setLargura('');
+    setComprimento('');
+    setPeDireito('');
+    setIncidenciaSol('Luz indireta');
+    setOrcamentoEstimado('');
+    setPaletaProjeto([]);
+    setNumeroPaletaProjeto(null);
+    setInspiracaoProjeto('');
   }
 
   // Cria um novo projeto.
@@ -931,19 +1071,25 @@ export default function App() {
       nome: nome.trim(),
       ambiente: ambiente.trim(),
       descricao: descricao.trim(),
+      medidas: {
+        largura: largura.trim(),
+        comprimento: comprimento.trim(),
+        peDireito: peDireito.trim(),
+        sol: incidenciaSol,
+      },
+      orcamento: {
+        estimado: parseFloat(orcamentoEstimado.replace(',', '.')) || 0,
+        gastos: [],
+      },
+      tarefas: [],
+      plantasVinculadas: [],
       paleta: paletaProjeto,
       numeroPaleta: numeroPaletaProjeto,
       inspiracao: inspiracaoProjeto,
     };
 
     await atualizarProjetos([...projetos, novoProjeto]);
-
-    setNome('');
-    setAmbiente('');
-    setDescricao('');
-    setPaletaProjeto([]);
-    setNumeroPaletaProjeto(null);
-    setInspiracaoProjeto('');
+    limparFormularioProjeto();
 
     Alert.alert('Projeto criado', 'Seu planejamento foi salvo.');
   }
@@ -953,6 +1099,13 @@ export default function App() {
     setNome(projeto.nome);
     setAmbiente(projeto.ambiente);
     setDescricao(projeto.descricao || '');
+    setLargura(projeto.medidas?.largura || '');
+    setComprimento(projeto.medidas?.comprimento || '');
+    setPeDireito(projeto.medidas?.peDireito || '');
+    setIncidenciaSol(projeto.medidas?.sol || 'Luz indireta');
+    setOrcamentoEstimado(
+      projeto.orcamento?.estimado ? String(projeto.orcamento.estimado) : ''
+    );
     setPaletaProjeto(projeto.paleta || []);
     setNumeroPaletaProjeto(projeto.numeroPaleta || null);
     setInspiracaoProjeto(projeto.inspiracao || '');
@@ -976,6 +1129,16 @@ export default function App() {
             nome: nome.trim(),
             ambiente: ambiente.trim(),
             descricao: descricao.trim(),
+            medidas: {
+              largura: largura.trim(),
+              comprimento: comprimento.trim(),
+              peDireito: peDireito.trim(),
+              sol: incidenciaSol,
+            },
+            orcamento: {
+              estimado: parseFloat(orcamentoEstimado.replace(',', '.')) || 0,
+              gastos: item.orcamento?.gastos || [],
+            },
             paleta: paletaProjeto,
             numeroPaleta: numeroPaletaProjeto,
             inspiracao: inspiracaoProjeto,
@@ -984,13 +1147,7 @@ export default function App() {
     );
 
     await atualizarProjetos(listaAtualizada);
-
-    setNome('');
-    setAmbiente('');
-    setDescricao('');
-    setPaletaProjeto([]);
-    setNumeroPaletaProjeto(null);
-    setInspiracaoProjeto('');
+    limparFormularioProjeto();
     setEditandoId(null);
     setProjetoSelecionado(null);
 
@@ -999,12 +1156,7 @@ export default function App() {
 
   // Cancela a edição e limpa o formulário.
   function cancelarEdicao() {
-    setNome('');
-    setAmbiente('');
-    setDescricao('');
-    setPaletaProjeto([]);
-    setNumeroPaletaProjeto(null);
-    setInspiracaoProjeto('');
+    limparFormularioProjeto();
     setEditandoId(null);
   }
 
@@ -1041,8 +1193,122 @@ export default function App() {
     );
   }
 
-  // Adiciona uma nova planta ao catálogo.
-  function adicionarPlanta() {
+  // --- AÇÕES INTERNAS DO PROJETO (CHECKLIST, ORÇAMENTO, PLANTAS) ---
+
+  async function adicionarTarefaProjeto(projetoId) {
+    if (!novaTarefaTexto.trim()) return;
+
+    const listaAtualizada = projetos.map((proj) => {
+      if (String(proj.id) !== String(projetoId)) return proj;
+      const tarefasAtuais = proj.tarefas || [];
+      return {
+        ...proj,
+        tarefas: [
+          ...tarefasAtuais,
+          {
+            id: Date.now().toString(),
+            texto: novaTarefaTexto.trim(),
+            concluida: false,
+          },
+        ],
+      };
+    });
+
+    setNovaTarefaTexto('');
+    await atualizarProjetos(listaAtualizada);
+  }
+
+  async function alternarTarefaProjeto(projetoId, tarefaId) {
+    const listaAtualizada = projetos.map((proj) => {
+      if (String(proj.id) !== String(projetoId)) return proj;
+      return {
+        ...proj,
+        tarefas: (proj.tarefas || []).map((t) =>
+          t.id === tarefaId ? { ...t, concluida: !t.concluida } : t
+        ),
+      };
+    });
+    await atualizarProjetos(listaAtualizada);
+  }
+
+  async function removerTarefaProjeto(projetoId, tarefaId) {
+    const listaAtualizada = projetos.map((proj) => {
+      if (String(proj.id) !== String(projetoId)) return proj;
+      return {
+        ...proj,
+        tarefas: (proj.tarefas || []).filter((t) => t.id !== tarefaId),
+      };
+    });
+    await atualizarProjetos(listaAtualizada);
+  }
+
+  async function adicionarGastoProjeto(projetoId) {
+    const valorNumerico = parseFloat(novoGastoValor.replace(',', '.'));
+    if (!novoGastoNome.trim() || Number.isNaN(valorNumerico) || valorNumerico <= 0) {
+      Alert.alert(
+        'Gasto inválido',
+        'Informe a descrição do item e um valor válido.'
+      );
+      return;
+    }
+
+    const listaAtualizada = projetos.map((proj) => {
+      if (String(proj.id) !== String(projetoId)) return proj;
+      const orcAtual = proj.orcamento || { estimado: 0, gastos: [] };
+      return {
+        ...proj,
+        orcamento: {
+          ...orcAtual,
+          gastos: [
+            ...(orcAtual.gastos || []),
+            {
+              id: Date.now().toString(),
+              descricao: novoGastoNome.trim(),
+              valor: valorNumerico,
+            },
+          ],
+        },
+      };
+    });
+
+    setNovoGastoNome('');
+    setNovoGastoValor('');
+    await atualizarProjetos(listaAtualizada);
+  }
+
+  async function removerGastoProjeto(projetoId, gastoId) {
+    const listaAtualizada = projetos.map((proj) => {
+      if (String(proj.id) !== String(projetoId)) return proj;
+      const orcAtual = proj.orcamento || { estimado: 0, gastos: [] };
+      return {
+        ...proj,
+        orcamento: {
+          ...orcAtual,
+          gastos: (orcAtual.gastos || []).filter((g) => g.id !== gastoId),
+        },
+      };
+    });
+    await atualizarProjetos(listaAtualizada);
+  }
+
+  async function alternarPlantaNoProjeto(projetoId, planta) {
+    const listaAtualizada = projetos.map((proj) => {
+      if (String(proj.id) !== String(projetoId)) return proj;
+      const vinculadas = proj.plantasVinculadas || [];
+      const jaExiste = vinculadas.some((p) => String(p.id) === String(planta.id));
+      return {
+        ...proj,
+        plantasVinculadas: jaExiste
+          ? vinculadas.filter((p) => String(p.id) !== String(planta.id))
+          : [...vinculadas, { id: planta.id, nome: planta.nome, luz: planta.luz }],
+      };
+    });
+    await atualizarProjetos(listaAtualizada);
+  }
+
+  // --- AÇÕES DO CATÁLOGO DE PLANTAS ---
+
+  async function adicionarPlanta() {
     if (!nomePlanta.trim() || !luz.trim() || !agua.trim()) {
       Alert.alert(
         'Faltam informações',
@@ -1061,22 +1327,30 @@ export default function App() {
       return;
     }
 
+    const diasRega = parseInt(intervaloRega, 10) || 4;
+
     const novaPlanta = {
       id: Date.now().toString(),
       nome: nomePlanta.trim(),
       categoria: categoriaPlanta,
       luz: luz.trim(),
       agua: agua.trim(),
+      intervaloRegaDias: diasRega,
+      ultimaRega: null,
+      petFriendly: petFriendlyCadastro,
+      diario: [],
       imagem:
         enderecoImagem ||
         'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=600',
     };
 
-    setPlantas((lista) => [...lista, novaPlanta]);
+    await atualizarPlantas([...plantas, novaPlanta]);
 
     setNomePlanta('');
     setLuz('');
     setAgua('');
+    setIntervaloRega('4');
+    setPetFriendlyCadastro(true);
     setImagem('');
 
     Alert.alert(
@@ -1085,12 +1359,42 @@ export default function App() {
     );
   }
 
-  // Remove uma planta do catálogo.
+  async function registrarRegaHoje(plantaId) {
+    const agora = new Date().toISOString();
+    const listaAtualizada = plantas.map((planta) =>
+      planta.id === plantaId ? { ...planta, ultimaRega: agora } : planta
+    );
+    await atualizarPlantas(listaAtualizada);
+  }
+
+  async function adicionarNotaDiarioPlanta(plantaId) {
+    if (!novaNotaDiario.trim()) return;
+    const hoje = formatarDataCurta(new Date().toISOString());
+
+    const listaAtualizada = plantas.map((planta) => {
+      if (planta.id !== plantaId) return planta;
+      const diarioAtual = planta.diario || [];
+      return {
+        ...planta,
+        diario: [
+          {
+            id: Date.now().toString(),
+            data: hoje,
+            texto: novaNotaDiario.trim(),
+          },
+          ...diarioAtual,
+        ],
+      };
+    });
+
+    setNovaNotaDiario('');
+    await atualizarPlantas(listaAtualizada);
+  }
+
   function excluirPlanta(id) {
-    const remover = () => {
-      setPlantas((listaAtual) =>
-        listaAtual.filter((planta) => planta.id !== id)
-      );
+    const remover = async () => {
+      const listaAtualizada = plantas.filter((planta) => planta.id !== id);
+      await atualizarPlantas(listaAtualizada);
     };
 
     if (Platform.OS === 'web') {
@@ -1115,6 +1419,7 @@ export default function App() {
   function navegar(destino) {
     setTela(destino);
     setProjetoSelecionado(null);
+    setSeletorPlantaProjetoId(null);
   }
 
   const inicialUsuario = usuario?.nome
@@ -1386,6 +1691,7 @@ export default function App() {
 
   const categoriasPlantas = [
     'Todas',
+    'Pet Friendly',
     'Internas',
     'Externas',
     'Fáceis de cuidar',
@@ -1394,10 +1700,15 @@ export default function App() {
     const correspondeNome = planta.nome
       .toLowerCase()
       .includes(buscaPlanta.toLowerCase());
+    if (categoriaAtiva === 'Pet Friendly') {
+      return correspondeNome && planta.petFriendly === true;
+    }
     const correspondeCategoria =
       categoriaAtiva === 'Todas' || planta.categoria === categoriaAtiva;
     return correspondeNome && correspondeCategoria;
   });
+
+  const opcoesSol = ['Sol da manhã', 'Sol da tarde', 'Luz indireta', 'Sombra'];
 
   const paginas = [
     { id: 'inicio', simbolo: '⌂', nome: 'Início' },
@@ -1587,7 +1898,70 @@ export default function App() {
                 onChangeText={setAmbiente}
               />
 
-              <Text style={styles.label}>Descrição</Text>
+              {/* MEDIDAS DO AMBIENTE */}
+              <Text style={styles.label}>Medidas do ambiente (opcional)</Text>
+              <View style={styles.medidasLinha}>
+                <TextInput
+                  style={[styles.input, styles.medidaInput]}
+                  placeholder="Largura (m)"
+                  placeholderTextColor={C.cinza}
+                  value={largura}
+                  onChangeText={setLargura}
+                  keyboardType="decimal-pad"
+                />
+                <TextInput
+                  style={[styles.input, styles.medidaInput]}
+                  placeholder="Compr. (m)"
+                  placeholderTextColor={C.cinza}
+                  value={comprimento}
+                  onChangeText={setComprimento}
+                  keyboardType="decimal-pad"
+                />
+                <TextInput
+                  style={[styles.input, styles.medidaInput]}
+                  placeholder="Pé-dir. (m)"
+                  placeholderTextColor={C.cinza}
+                  value={peDireito}
+                  onChangeText={setPeDireito}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+
+              <Text style={styles.label}>Incidência de sol no espaço</Text>
+              <View style={styles.opcoes}>
+                {opcoesSol.map((opcaoSol) => (
+                  <TouchableOpacity
+                    key={opcaoSol}
+                    style={[
+                      styles.opcaoSol,
+                      incidenciaSol === opcaoSol && styles.opcaoAtiva,
+                    ]}
+                    onPress={() => setIncidenciaSol(opcaoSol)}
+                  >
+                    <Text
+                      style={[
+                        styles.opcaoTexto,
+                        incidenciaSol === opcaoSol && styles.opcaoTextoAtivo,
+                      ]}
+                    >
+                      {opcaoSol}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* ORÇAMENTO ESTIMADO */}
+              <Text style={styles.label}>Orçamento estimado (R$)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex.: 1500,00"
+                placeholderTextColor={C.cinza}
+                value={orcamentoEstimado}
+                onChangeText={setOrcamentoEstimado}
+                keyboardType="decimal-pad"
+              />
+
+              <Text style={styles.label}>Descrição e notas</Text>
               <TextInput
                 style={[styles.input, styles.inputGrande]}
                 placeholder="Anote suas ideias para esse espaço..."
@@ -1672,41 +2046,365 @@ export default function App() {
                 </Text>
               </View>
             ) : (
-              projetos.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.projetoCard}
-                  activeOpacity={0.9}
-                  onPress={() =>
-                    setProjetoSelecionado(
-                      projetoSelecionado === item.id ? null : item.id
-                    )
-                  }
-                >
-                  <View style={styles.projetoNumero}>
-                    <Text style={styles.projetoNumeroTexto}>✳</Text>
-                  </View>
+              projetos.map((item) => {
+                const aberto = projetoSelecionado === item.id;
+                const tarefas = item.tarefas || [];
+                const tarefasConcluidas = tarefas.filter((t) => t.concluida).length;
 
-                  <View style={styles.projetoInfo}>
-                    <View style={styles.projetoCabecalhoCard}>
-                      <Text style={styles.projetoNome}>{item.nome}</Text>
-                      <View style={styles.ambienteBadge}>
-                        <Text style={styles.projetoAmbiente}>
-                          {item.ambiente}
-                        </Text>
+                const orcEstimado = Number(item.orcamento?.estimado) || 0;
+                const gastos = item.orcamento?.gastos || [];
+                const totalGasto = gastos.reduce(
+                  (acc, g) => acc + (Number(g.valor) || 0),
+                  0
+                );
+                const saldoRestante = orcEstimado - totalGasto;
+
+                const largNum = parseFloat(
+                  (item.medidas?.largura || '').replace(',', '.')
+                );
+                const compNum = parseFloat(
+                  (item.medidas?.comprimento || '').replace(',', '.')
+                );
+                const areaCalculada =
+                  !Number.isNaN(largNum) &&
+                  !Number.isNaN(compNum) &&
+                  largNum > 0 &&
+                  compNum > 0
+                    ? (largNum * compNum).toFixed(2)
+                    : null;
+
+                const plantasVinc = item.plantasVinculadas || [];
+
+                return (
+                  <View key={item.id} style={styles.projetoCard}>
+                    <TouchableOpacity
+                      style={styles.projetoTopoToque}
+                      activeOpacity={0.9}
+                      onPress={() => {
+                        setProjetoSelecionado(aberto ? null : item.id);
+                        setSeletorPlantaProjetoId(null);
+                      }}
+                    >
+                      <View style={styles.projetoNumero}>
+                        <Text style={styles.projetoNumeroTexto}>✳</Text>
                       </View>
-                    </View>
 
-                    {projetoSelecionado === item.id ? (
-                      <>
+                      <View style={styles.projetoInfo}>
+                        <View style={styles.projetoCabecalhoCard}>
+                          <Text style={styles.projetoNome}>{item.nome}</Text>
+                          <View style={styles.ambienteBadge}>
+                            <Text style={styles.projetoAmbiente}>
+                              {item.ambiente}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {!aberto && (
+                          <Text style={styles.verDetalhes}>
+                            Toque para abrir checklist, orçamento e medidas →
+                          </Text>
+                        )}
+                      </View>
+                    </TouchableOpacity>
+
+                    {aberto && (
+                      <View style={styles.projetoConteudoExpandido}>
                         <Text style={styles.projetoDescricao}>
                           {item.descricao || 'Nenhuma descrição adicionada.'}
                         </Text>
+
                         {!!item.inspiracao && (
                           <Text style={styles.projetoInspiracao}>
                             Inspiração: {item.inspiracao}
                           </Text>
                         )}
+
+                        {/* 1. MEDIDAS E LUZ */}
+                        <View style={styles.subBlocoProjeto}>
+                          <Text style={styles.subBlocoTitulo}>
+                            📐 MEDIDAS & ILUMINAÇÃO
+                          </Text>
+                          <View style={styles.medidasResumoLinha}>
+                            {item.medidas?.largura ||
+                            item.medidas?.comprimento ? (
+                              <View style={styles.infoChip}>
+                                <Text style={styles.infoChipTexto}>
+                                  {item.medidas?.largura || '?'}m ×{' '}
+                                  {item.medidas?.comprimento || '?'}m
+                                  {areaCalculada
+                                    ? ` (${areaCalculada} m²)`
+                                    : ''}
+                                </Text>
+                              </View>
+                            ) : null}
+
+                            {!!item.medidas?.peDireito && (
+                              <View style={styles.infoChip}>
+                                <Text style={styles.infoChipTexto}>
+                                  Pé-direito: {item.medidas.peDireito}m
+                                </Text>
+                              </View>
+                            )}
+
+                            <View style={styles.infoChip}>
+                              <Text style={styles.infoChipTexto}>
+                                ☀ {item.medidas?.sol || 'Luz indireta'}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        {/* 2. CHECKLIST DE TAREFAS E COMPRAS */}
+                        <View style={styles.subBlocoProjeto}>
+                          <View style={styles.subBlocoCabecalho}>
+                            <Text style={styles.subBlocoTitulo}>
+                              ☑ CHECKLIST DE TAREFAS & COMPRAS
+                            </Text>
+                            <Text style={styles.subBlocoContador}>
+                              {tarefasConcluidas}/{tarefas.length}
+                            </Text>
+                          </View>
+
+                          <View style={styles.linhaAdicionarItem}>
+                            <TextInput
+                              style={[styles.input, styles.inputFlex]}
+                              placeholder="Ex.: Comprar vasos de barro..."
+                              placeholderTextColor={C.cinza}
+                              value={novaTarefaTexto}
+                              onChangeText={setNovaTarefaTexto}
+                            />
+                            <TouchableOpacity
+                              style={styles.botaoMiniAdicionar}
+                              onPress={() => adicionarTarefaProjeto(item.id)}
+                            >
+                              <Text style={styles.botaoMiniAdicionarTexto}>
+                                +
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+
+                          {tarefas.length === 0 ? (
+                            <Text style={styles.textoVazioMini}>
+                              Nenhuma tarefa adicionada ainda.
+                            </Text>
+                          ) : (
+                            tarefas.map((tarefa) => (
+                              <View
+                                key={tarefa.id}
+                                style={styles.checklistItem}
+                              >
+                                <TouchableOpacity
+                                  style={styles.checklistToque}
+                                  onPress={() =>
+                                    alternarTarefaProjeto(item.id, tarefa.id)
+                                  }
+                                >
+                                  <View
+                                    style={[
+                                      styles.checkbox,
+                                      tarefa.concluida && styles.checkboxAtivo,
+                                    ]}
+                                  >
+                                    {tarefa.concluida && (
+                                      <Text style={styles.checkboxCheck}>
+                                        ✓
+                                      </Text>
+                                    )}
+                                  </View>
+                                  <Text
+                                    style={[
+                                      styles.checklistTexto,
+                                      tarefa.concluida &&
+                                        styles.checklistTextoConcluido,
+                                    ]}
+                                  >
+                                    {tarefa.texto}
+                                  </Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                  onPress={() =>
+                                    removerTarefaProjeto(item.id, tarefa.id)
+                                  }
+                                >
+                                  <Text style={styles.removerMiniTexto}>×</Text>
+                                </TouchableOpacity>
+                              </View>
+                            ))
+                          )}
+                        </View>
+
+                        {/* 3. CONTROLE DE ORÇAMENTO */}
+                        <View style={styles.subBlocoProjeto}>
+                          <Text style={styles.subBlocoTitulo}>
+                            💰 CONTROLE DE ORÇAMENTO
+                          </Text>
+
+                          <View style={styles.orcamentoResumoBox}>
+                            <View style={styles.orcamentoCol}>
+                              <Text style={styles.orcamentoLabel}>
+                                Estimado
+                              </Text>
+                              <Text style={styles.orcamentoValor}>
+                                {formatarMoeda(orcEstimado)}
+                              </Text>
+                            </View>
+                            <View style={styles.orcamentoCol}>
+                              <Text style={styles.orcamentoLabel}>Gasto</Text>
+                              <Text style={styles.orcamentoValor}>
+                                {formatarMoeda(totalGasto)}
+                              </Text>
+                            </View>
+                            {orcEstimado > 0 && (
+                              <View style={styles.orcamentoCol}>
+                                <Text style={styles.orcamentoLabel}>Saldo</Text>
+                                <Text
+                                  style={[
+                                    styles.orcamentoValor,
+                                    saldoRestante < 0 && {
+                                      color: C.erroTexto,
+                                    },
+                                  ]}
+                                >
+                                  {formatarMoeda(saldoRestante)}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+
+                          <View style={styles.linhaAdicionarItem}>
+                            <TextInput
+                              style={[styles.input, { flex: 2 }]}
+                              placeholder="Item (ex.: Tinta)"
+                              placeholderTextColor={C.cinza}
+                              value={novoGastoNome}
+                              onChangeText={setNovoGastoNome}
+                            />
+                            <TextInput
+                              style={[styles.input, { flex: 1 }]}
+                              placeholder="R$ 0,00"
+                              placeholderTextColor={C.cinza}
+                              value={novoGastoValor}
+                              onChangeText={setNovoGastoValor}
+                              keyboardType="decimal-pad"
+                            />
+                            <TouchableOpacity
+                              style={styles.botaoMiniAdicionar}
+                              onPress={() => adicionarGastoProjeto(item.id)}
+                            >
+                              <Text style={styles.botaoMiniAdicionarTexto}>
+                                +
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+
+                          {gastos.map((gasto) => (
+                            <View key={gasto.id} style={styles.gastoItem}>
+                              <Text style={styles.gastoDescricao}>
+                                {gasto.descricao}
+                              </Text>
+                              <View style={styles.gastoDireita}>
+                                <Text style={styles.gastoValor}>
+                                  {formatarMoeda(gasto.valor)}
+                                </Text>
+                                <TouchableOpacity
+                                  onPress={() =>
+                                    removerGastoProjeto(item.id, gasto.id)
+                                  }
+                                >
+                                  <Text style={styles.removerMiniTexto}>×</Text>
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+                          ))}
+                        </View>
+
+                        {/* 4. PLANTAS VINCULADAS AO PROJETO */}
+                        <View style={styles.subBlocoProjeto}>
+                          <View style={styles.subBlocoCabecalho}>
+                            <Text style={styles.subBlocoTitulo}>
+                              🌿 PLANTAS DO PROJETO ({plantasVinc.length})
+                            </Text>
+                            <TouchableOpacity
+                              style={styles.botaoVincularPlanta}
+                              onPress={() =>
+                                setSeletorPlantaProjetoId(
+                                  seletorPlantaProjetoId === item.id
+                                    ? null
+                                    : item.id
+                                )
+                              }
+                            >
+                              <Text style={styles.botaoVincularPlantaTexto}>
+                                {seletorPlantaProjetoId === item.id
+                                  ? 'Fechar catálogo'
+                                  : '+ Vincular planta'}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+
+                          {seletorPlantaProjetoId === item.id && (
+                            <View style={styles.seletorPlantasBox}>
+                              <Text style={styles.seletorPlantasAjuda}>
+                                Toque nas espécies do seu catálogo para anexar
+                                ou remover deste projeto:
+                              </Text>
+                              <View style={styles.chipsWrap}>
+                                {plantas.map((plantaCat) => {
+                                  const selecionada = plantasVinc.some(
+                                    (p) =>
+                                      String(p.id) === String(plantaCat.id)
+                                  );
+                                  return (
+                                    <TouchableOpacity
+                                      key={plantaCat.id}
+                                      style={[
+                                        styles.plantaChipSeletor,
+                                        selecionada &&
+                                          styles.plantaChipSeletorAtivo,
+                                      ]}
+                                      onPress={() =>
+                                        alternarPlantaNoProjeto(
+                                          item.id,
+                                          plantaCat
+                                        )
+                                      }
+                                    >
+                                      <Text
+                                        style={[
+                                          styles.plantaChipSeletorTexto,
+                                          selecionada &&
+                                            styles.plantaChipSeletorTextoAtivo,
+                                        ]}
+                                      >
+                                        {selecionada ? '✓ ' : '+ '}
+                                        {plantaCat.nome}
+                                      </Text>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </View>
+                            </View>
+                          )}
+
+                          {plantasVinc.length === 0 ? (
+                            <Text style={styles.textoVazioMini}>
+                              Nenhuma planta vinculada a este ambiente.
+                            </Text>
+                          ) : (
+                            <View style={styles.chipsWrap}>
+                              {plantasVinc.map((pv) => (
+                                <View key={pv.id} style={styles.infoChip}>
+                                  <Text style={styles.infoChipTexto}>
+                                    ❧ {pv.nome}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          )}
+                        </View>
+
+                        {/* PALETA SALVA DO PROJETO */}
                         {!!item.paleta?.length && (
                           <View style={styles.projetoPaletaSalva}>
                             <Text style={styles.projetoPaletaTitulo}>
@@ -1740,10 +2438,7 @@ export default function App() {
                         <View style={styles.acoesLinha}>
                           <TouchableOpacity
                             style={styles.editarBotao}
-                            onPress={(e) => {
-                              e?.stopPropagation?.();
-                              iniciarEdicao(item);
-                            }}
+                            onPress={() => iniciarEdicao(item)}
                           >
                             <Text style={styles.editarTexto}>
                               Editar projeto
@@ -1752,25 +2447,18 @@ export default function App() {
 
                           <TouchableOpacity
                             style={styles.excluirBotao}
-                            onPress={(e) => {
-                              e?.stopPropagation?.();
-                              excluirProjeto(item.id);
-                            }}
+                            onPress={() => excluirProjeto(item.id)}
                           >
                             <Text style={styles.excluirTexto}>
                               Excluir projeto
                             </Text>
                           </TouchableOpacity>
                         </View>
-                      </>
-                    ) : (
-                      <Text style={styles.verDetalhes}>
-                        Toque para ver detalhes →
-                      </Text>
+                      </View>
                     )}
                   </View>
-                </TouchableOpacity>
-              ))
+                );
+              })
             )}
 
             <View style={styles.espacoFinal} />
@@ -2030,8 +2718,8 @@ export default function App() {
               <Text style={styles.etiqueta}>DESCUBRA O MUNDO VERDE</Text>
               <Text style={styles.plantasTitulo}>Universo das plantas</Text>
               <Text style={styles.descricaoTopo}>
-                Conheça espécies, descubra cuidados e encontre
-                a planta ideal para transformar seu espaço.
+                Conheça espécies, acompanhe a rega, verifique segurança para
+                pets e registre o diário de crescimento.
               </Text>
 
               <View style={styles.plantasHero}>
@@ -2078,7 +2766,7 @@ export default function App() {
                         categoriaAtiva === item && styles.filtroTextoAtivo,
                       ]}
                     >
-                      {item}
+                      {item === 'Pet Friendly' ? '🐾 Pet Friendly' : item}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -2088,7 +2776,7 @@ export default function App() {
                 <View>
                   <Text style={styles.listaTitulo}>Espécies em destaque</Text>
                   <Text style={styles.listaDescricao}>
-                    Encontre sua próxima companheira verde.
+                    Acompanhe regas e cuidados do seu catálogo.
                   </Text>
                 </View>
 
@@ -2110,39 +2798,150 @@ export default function App() {
                 </View>
               ) : (
                 <View style={styles.grade}>
-                  {plantasFiltradas.map((planta) => (
-                    <View key={planta.id} style={styles.cardPlanta}>
-                      <Image
-                        source={{ uri: planta.imagem }}
-                        style={styles.imagemPlanta}
-                        resizeMode="cover"
-                      />
+                  {plantasFiltradas.map((planta) => {
+                    const statusRega = calcularStatusRega(planta);
+                    const diarioAberto = plantaDiarioAbertaId === planta.id;
+                    const notasDiario = planta.diario || [];
 
-                      <View style={styles.cardConteudo}>
-                        <Text style={styles.plantaCategoria}>
-                          {planta.categoria.toUpperCase()}
-                        </Text>
-
-                        <Text style={styles.plantaNome}>{planta.nome}</Text>
-
-                        <View style={styles.cuidadoPill}>
-                          <Text style={styles.cuidado}>☀ {planta.luz}</Text>
+                    return (
+                      <View key={planta.id} style={styles.cardPlanta}>
+                        <View style={styles.imagemPlantaWrapper}>
+                          <Image
+                            source={{ uri: planta.imagem }}
+                            style={styles.imagemPlanta}
+                            resizeMode="cover"
+                          />
+                          <View
+                            style={[
+                              styles.petBadge,
+                              planta.petFriendly
+                                ? styles.petBadgeSegura
+                                : styles.petBadgeToxica,
+                            ]}
+                          >
+                            <Text style={styles.petBadgeTexto}>
+                              {planta.petFriendly
+                                ? '🐾 Pet Friendly'
+                                : '⚠️ Tóxica p/ pets'}
+                            </Text>
+                          </View>
                         </View>
-                        <View style={styles.cuidadoPill}>
-                          <Text style={styles.cuidado}>💧 {planta.agua}</Text>
-                        </View>
 
-                        <TouchableOpacity
-                          style={styles.botaoExcluir}
-                          onPress={() => excluirPlanta(planta.id)}
-                        >
-                          <Text style={styles.botaoExcluirTexto}>
-                            Remover planta ×
+                        <View style={styles.cardConteudo}>
+                          <Text style={styles.plantaCategoria}>
+                            {planta.categoria.toUpperCase()}
                           </Text>
-                        </TouchableOpacity>
+
+                          <Text style={styles.plantaNome}>{planta.nome}</Text>
+
+                          <View style={styles.cuidadoPill}>
+                            <Text style={styles.cuidado}>☀ {planta.luz}</Text>
+                          </View>
+                          <View style={styles.cuidadoPill}>
+                            <Text style={styles.cuidado}>💧 {planta.agua}</Text>
+                          </View>
+
+                          {/* LEMBRETE DE REGA */}
+                          {statusRega && (
+                            <View
+                              style={[
+                                styles.regaStatusBox,
+                                statusRega.atrasada && styles.regaStatusAtrasada,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.regaStatusTexto,
+                                  statusRega.atrasada && {
+                                    color: C.erroTexto,
+                                    fontWeight: 'bold',
+                                  },
+                                ]}
+                              >
+                                🗓 {statusRega.texto}
+                              </Text>
+                            </View>
+                          )}
+
+                          <TouchableOpacity
+                            style={styles.botaoRegueiHoje}
+                            onPress={() => registrarRegaHoje(planta.id)}
+                          >
+                            <Text style={styles.botaoRegueiHojeTexto}>
+                              💧 Reguei hoje
+                            </Text>
+                          </TouchableOpacity>
+
+                          {/* DIÁRIO DE CRESCIMENTO */}
+                          <TouchableOpacity
+                            style={styles.botaoDiario}
+                            onPress={() => {
+                              setPlantaDiarioAbertaId(
+                                diarioAberto ? null : planta.id
+                              );
+                              setNovaNotaDiario('');
+                            }}
+                          >
+                            <Text style={styles.botaoDiarioTexto}>
+                              📓 Diário ({notasDiario.length}){' '}
+                              {diarioAberto ? '↑' : '↓'}
+                            </Text>
+                          </TouchableOpacity>
+
+                          {diarioAberto && (
+                            <View style={styles.diarioBox}>
+                              <View style={styles.diarioInputLinha}>
+                                <TextInput
+                                  style={styles.diarioInput}
+                                  placeholder="Ex.: Adubei hoje"
+                                  placeholderTextColor={C.cinza}
+                                  value={novaNotaDiario}
+                                  onChangeText={setNovaNotaDiario}
+                                />
+                                <TouchableOpacity
+                                  style={styles.diarioSalvarBotao}
+                                  onPress={() =>
+                                    adicionarNotaDiarioPlanta(planta.id)
+                                  }
+                                >
+                                  <Text style={styles.diarioSalvarTexto}>+</Text>
+                                </TouchableOpacity>
+                              </View>
+
+                              {notasDiario.length === 0 ? (
+                                <Text style={styles.diarioVazio}>
+                                  Sem registros ainda.
+                                </Text>
+                              ) : (
+                                notasDiario.map((nota) => (
+                                  <View
+                                    key={nota.id}
+                                    style={styles.diarioItem}
+                                  >
+                                    <Text style={styles.diarioData}>
+                                      {nota.data}
+                                    </Text>
+                                    <Text style={styles.diarioTexto}>
+                                      {nota.texto}
+                                    </Text>
+                                  </View>
+                                ))
+                              )}
+                            </View>
+                          )}
+
+                          <TouchableOpacity
+                            style={styles.botaoExcluir}
+                            onPress={() => excluirPlanta(planta.id)}
+                          >
+                            <Text style={styles.botaoExcluirTexto}>
+                              Remover planta ×
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
                       </View>
-                    </View>
-                  ))}
+                    );
+                  })}
                 </View>
               )}
 
@@ -2151,8 +2950,8 @@ export default function App() {
                 <Text style={styles.formEtiqueta}>SUA COLEÇÃO VERDE</Text>
                 <Text style={styles.formTitulo}>Adicione uma nova planta</Text>
                 <Text style={styles.formDescricao}>
-                  Cadastre novas espécies e organize seu próprio
-                  catálogo de plantas.
+                  Cadastre novas espécies com intervalo de rega e segurança para
+                  animais.
                 </Text>
 
                 <Text style={styles.label}>Nome da planta *</Text>
@@ -2166,7 +2965,7 @@ export default function App() {
 
                 <Text style={styles.label}>Categoria</Text>
                 <View style={styles.opcoes}>
-                  {categoriasPlantas.slice(1).map((item) => (
+                  {['Internas', 'Externas', 'Fáceis de cuidar'].map((item) => (
                     <TouchableOpacity
                       key={item}
                       style={[
@@ -2187,6 +2986,43 @@ export default function App() {
                   ))}
                 </View>
 
+                <Text style={styles.label}>Segurança para pets</Text>
+                <View style={styles.opcoes}>
+                  <TouchableOpacity
+                    style={[
+                      styles.opcao,
+                      petFriendlyCadastro && styles.opcaoAtiva,
+                    ]}
+                    onPress={() => setPetFriendlyCadastro(true)}
+                  >
+                    <Text
+                      style={[
+                        styles.opcaoTexto,
+                        petFriendlyCadastro && styles.opcaoTextoAtivo,
+                      ]}
+                    >
+                      🐾 Pet Friendly (Segura)
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.opcao,
+                      !petFriendlyCadastro && styles.opcaoAtiva,
+                    ]}
+                    onPress={() => setPetFriendlyCadastro(false)}
+                  >
+                    <Text
+                      style={[
+                        styles.opcaoTexto,
+                        !petFriendlyCadastro && styles.opcaoTextoAtivo,
+                      ]}
+                    >
+                      ⚠️ Tóxica para pets
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
                 <Text style={styles.label}>Iluminação *</Text>
                 <TextInput
                   style={styles.input}
@@ -2203,6 +3039,16 @@ export default function App() {
                   placeholderTextColor={C.cinza}
                   value={agua}
                   onChangeText={setAgua}
+                />
+
+                <Text style={styles.label}>Frequência de rega (em dias)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ex.: 4"
+                  placeholderTextColor={C.cinza}
+                  value={intervaloRega}
+                  onChangeText={setIntervaloRega}
+                  keyboardType="number-pad"
                 />
 
                 <Text style={styles.label}>Link da imagem</Text>
@@ -2891,13 +3737,33 @@ const createStyles = (C, modoNoturno) =>
       borderColor: C.linha,
       borderRadius: 12,
       paddingHorizontal: 14,
-      paddingVertical: 13,
+      paddingVertical: 12,
       color: C.texto,
       fontSize: 13,
     },
 
     inputGrande: {
-      minHeight: 96,
+      minHeight: 84,
+    },
+
+    medidasLinha: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+
+    medidaInput: {
+      flex: 1,
+      paddingHorizontal: 10,
+      fontSize: 12,
+    },
+
+    opcaoSol: {
+      backgroundColor: C.fundo,
+      borderWidth: 1,
+      borderColor: C.linha,
+      borderRadius: 20,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
     },
 
     projetoPaletaBox: {
@@ -2974,7 +3840,7 @@ const createStyles = (C, modoNoturno) =>
     projetoInspiracao: {
       color: C.marrom,
       fontSize: 11,
-      marginTop: 8,
+      marginTop: 6,
       fontStyle: 'italic',
     },
 
@@ -3058,18 +3924,21 @@ const createStyles = (C, modoNoturno) =>
       marginTop: 7,
     },
 
-    // Projetos
+    // Projetos e Sub-blocos
     projetoCard: {
       backgroundColor: C.branco,
       marginHorizontal: 20,
-      marginBottom: 12,
+      marginBottom: 14,
       padding: 18,
       borderRadius: 18,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
       borderWidth: 1,
       borderColor: C.linha,
       ...SOMBRA_SUAVE,
+    },
+
+    projetoTopoToque: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
     },
 
     projetoNumero: {
@@ -3129,14 +3998,269 @@ const createStyles = (C, modoNoturno) =>
       color: C.marrom,
       fontSize: 11,
       fontWeight: '600',
-      marginTop: 10,
+      marginTop: 8,
+    },
+
+    projetoConteudoExpandido: {
+      marginTop: 6,
+    },
+
+    subBlocoProjeto: {
+      marginTop: 14,
+      padding: 13,
+      borderRadius: 14,
+      backgroundColor: C.fundo,
+      borderWidth: 1,
+      borderColor: C.linha,
+    },
+
+    subBlocoCabecalho: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+
+    subBlocoTitulo: {
+      color: C.verde,
+      fontSize: 10,
+      fontWeight: 'bold',
+      letterSpacing: 1,
+      marginBottom: 6,
+    },
+
+    subBlocoContador: {
+      color: C.marrom,
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+
+    medidasResumoLinha: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+    },
+
+    infoChip: {
+      backgroundColor: C.verdeClaro,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+    },
+
+    infoChipTexto: {
+      color: C.verde,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+
+    linhaAdicionarItem: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 4,
+      marginBottom: 8,
+    },
+
+    inputFlex: {
+      flex: 1,
+      paddingVertical: 9,
+      fontSize: 12,
+    },
+
+    botaoMiniAdicionar: {
+      backgroundColor: C.botaoPrimarioFundo,
+      width: 40,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    botaoMiniAdicionarTexto: {
+      color: C.botaoPrimarioTexto,
+      fontSize: 18,
+      fontWeight: 'bold',
+    },
+
+    textoVazioMini: {
+      color: C.cinza,
+      fontSize: 11,
+      fontStyle: 'italic',
+      marginTop: 2,
+    },
+
+    checklistItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 7,
+      borderTopWidth: 1,
+      borderTopColor: C.linha,
+    },
+
+    checklistToque: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      gap: 10,
+    },
+
+    checkbox: {
+      width: 20,
+      height: 20,
+      borderRadius: 6,
+      borderWidth: 1.5,
+      borderColor: C.verde,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    checkboxAtivo: {
+      backgroundColor: C.botaoPrimarioFundo,
+      borderColor: C.botaoPrimarioFundo,
+    },
+
+    checkboxCheck: {
+      color: C.botaoPrimarioTexto,
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+
+    checklistTexto: {
+      color: C.texto,
+      fontSize: 12,
+      flex: 1,
+    },
+
+    checklistTextoConcluido: {
+      textDecorationLine: 'line-through',
+      color: C.cinza,
+    },
+
+    removerMiniTexto: {
+      color: C.erroTexto,
+      fontSize: 16,
+      fontWeight: 'bold',
+      paddingHorizontal: 6,
+    },
+
+    orcamentoResumoBox: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      backgroundColor: C.branco,
+      padding: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: C.linha,
+      marginBottom: 8,
+    },
+
+    orcamentoCol: {
+      alignItems: 'center',
+      flex: 1,
+    },
+
+    orcamentoLabel: {
+      color: C.textoSuave,
+      fontSize: 10,
+    },
+
+    orcamentoValor: {
+      color: C.verde,
+      fontSize: 12,
+      fontWeight: 'bold',
+      marginTop: 2,
+    },
+
+    gastoItem: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 6,
+      borderTopWidth: 1,
+      borderTopColor: C.linha,
+    },
+
+    gastoDescricao: {
+      color: C.texto,
+      fontSize: 12,
+      flex: 1,
+    },
+
+    gastoDireita: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+
+    gastoValor: {
+      color: C.marrom,
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+
+    botaoVincularPlanta: {
+      backgroundColor: C.verdeClaro,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+    },
+
+    botaoVincularPlantaTexto: {
+      color: C.verde,
+      fontSize: 10,
+      fontWeight: 'bold',
+    },
+
+    seletorPlantasBox: {
+      backgroundColor: C.branco,
+      padding: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: C.linha,
+      marginBottom: 8,
+    },
+
+    seletorPlantasAjuda: {
+      color: C.textoSuave,
+      fontSize: 11,
+      marginBottom: 8,
+    },
+
+    chipsWrap: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+    },
+
+    plantaChipSeletor: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 16,
+      backgroundColor: C.fundo,
+      borderWidth: 1,
+      borderColor: C.linha,
+    },
+
+    plantaChipSeletorAtivo: {
+      backgroundColor: C.botaoPrimarioFundo,
+      borderColor: C.botaoPrimarioFundo,
+    },
+
+    plantaChipSeletorTexto: {
+      color: C.texto,
+      fontSize: 11,
+    },
+
+    plantaChipSeletorTextoAtivo: {
+      color: C.botaoPrimarioTexto,
+      fontWeight: 'bold',
     },
 
     acoesLinha: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-      marginTop: 14,
+      marginTop: 16,
     },
 
     editarBotao: {
@@ -3411,7 +4535,7 @@ const createStyles = (C, modoNoturno) =>
       lineHeight: 20,
     },
 
-    // Plantas
+    // Plantas, Rega, Pet Friendly e Diário
     plantasConteudo: {
       paddingHorizontal: 20,
       paddingBottom: 25,
@@ -3536,10 +4660,37 @@ const createStyles = (C, modoNoturno) =>
       ...SOMBRA_SUAVE,
     },
 
+    imagemPlantaWrapper: {
+      position: 'relative',
+    },
+
     imagemPlanta: {
       width: '100%',
       height: 135,
       backgroundColor: C.verdeClaro,
+    },
+
+    petBadge: {
+      position: 'absolute',
+      top: 8,
+      left: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 10,
+    },
+
+    petBadgeSegura: {
+      backgroundColor: 'rgba(46, 92, 62, 0.92)',
+    },
+
+    petBadgeToxica: {
+      backgroundColor: 'rgba(155, 65, 52, 0.92)',
+    },
+
+    petBadgeTexto: {
+      color: '#FFFFFF',
+      fontSize: 9,
+      fontWeight: 'bold',
     },
 
     cardConteudo: {
@@ -3571,6 +4722,117 @@ const createStyles = (C, modoNoturno) =>
 
     cuidado: {
       color: C.textoSuave,
+      fontSize: 10,
+    },
+
+    regaStatusBox: {
+      backgroundColor: C.verdeClaro,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      borderRadius: 8,
+      marginTop: 6,
+    },
+
+    regaStatusAtrasada: {
+      backgroundColor: C.erroFundo,
+    },
+
+    regaStatusTexto: {
+      color: C.verde,
+      fontSize: 9.5,
+      fontWeight: '600',
+    },
+
+    botaoRegueiHoje: {
+      backgroundColor: C.botaoPrimarioFundo,
+      paddingVertical: 7,
+      borderRadius: 8,
+      alignItems: 'center',
+      marginTop: 8,
+    },
+
+    botaoRegueiHojeTexto: {
+      color: C.botaoPrimarioTexto,
+      fontSize: 10,
+      fontWeight: 'bold',
+    },
+
+    botaoDiario: {
+      backgroundColor: C.areia,
+      paddingVertical: 6,
+      borderRadius: 8,
+      alignItems: 'center',
+      marginTop: 6,
+    },
+
+    botaoDiarioTexto: {
+      color: C.texto,
+      fontSize: 10,
+      fontWeight: '600',
+    },
+
+    diarioBox: {
+      marginTop: 6,
+      padding: 8,
+      borderRadius: 8,
+      backgroundColor: C.fundo,
+      borderWidth: 1,
+      borderColor: C.linha,
+    },
+
+    diarioInputLinha: {
+      flexDirection: 'row',
+      gap: 4,
+      marginBottom: 6,
+    },
+
+    diarioInput: {
+      flex: 1,
+      backgroundColor: C.branco,
+      borderWidth: 1,
+      borderColor: C.linha,
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 4,
+      fontSize: 10,
+      color: C.texto,
+    },
+
+    diarioSalvarBotao: {
+      backgroundColor: C.botaoPrimarioFundo,
+      width: 24,
+      borderRadius: 6,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    diarioSalvarTexto: {
+      color: C.botaoPrimarioTexto,
+      fontWeight: 'bold',
+      fontSize: 13,
+    },
+
+    diarioVazio: {
+      color: C.cinza,
+      fontSize: 9.5,
+      fontStyle: 'italic',
+    },
+
+    diarioItem: {
+      borderTopWidth: 1,
+      borderTopColor: C.linha,
+      paddingTop: 4,
+      marginTop: 4,
+    },
+
+    diarioData: {
+      color: C.marrom,
+      fontSize: 8.5,
+      fontWeight: 'bold',
+    },
+
+    diarioTexto: {
+      color: C.texto,
       fontSize: 10,
     },
 
