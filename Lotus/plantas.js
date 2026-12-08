@@ -36,6 +36,38 @@ const chave_plantas = '@lotus_plantas';
 const imagemPadrao =
   'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?w=600';
 
+// Fotos de referência das espécies iniciais.
+const imagensPorPlanta = {
+  'costela de adao': 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=1000&q=85',
+  'jiboia': 'https://images.unsplash.com/photo-1614594895304-fe7116ac3b47?auto=format&fit=crop&w=1000&q=85',
+  'espada de sao jorge': 'https://images.unsplash.com/photo-1593482892290-f54927ae2b3d?auto=format&fit=crop&w=1000&q=85',
+  'lirio da paz': 'https://images.unsplash.com/photo-1593691509543-c55fb32e5cee?auto=format&fit=crop&w=1000&q=85',
+};
+
+function normalizarNomePlanta(nome = '') {
+  return nome
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function obterFontesImagem(planta) {
+  const nome = normalizarNomePlanta(planta.nome);
+  const imagemEspecifica = imagensPorPlanta[nome];
+  const imagemPersonalizada =
+    planta.imagem && planta.imagem !== imagemPadrao
+      ? planta.imagem
+      : null;
+
+  // Evita repetir links e tenta a foto da espécie antes da imagem genérica.
+  return [...new Set([
+    imagemPersonalizada,
+    imagemEspecifica,
+    imagemPadrao,
+  ].filter(Boolean))];
+}
+
 export default function PlantasScreen({ onVoltar }) {
   // A coleção começa vazia
   const [plantas, setPlantas] = useState([]);
@@ -53,6 +85,7 @@ export default function PlantasScreen({ onVoltar }) {
 
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [mensagem, setMensagem] = useState('');
+  const [tentativasImagem, setTentativasImagem] = useState({});
 
   const categorias = [
     'Todas',
@@ -65,7 +98,7 @@ export default function PlantasScreen({ onVoltar }) {
   useEffect(() => {
     async function carregarPlantas() {
       try {
-        const dadosSalvos = await AsyncStorage.getItem(CHAVE_PLANTAS);
+        const dadosSalvos = await AsyncStorage.getItem(chave_plantas);
 
         if (dadosSalvos !== null) {
           const listaSalva = JSON.parse(dadosSalvos);
@@ -294,11 +327,35 @@ export default function PlantasScreen({ onVoltar }) {
         ) : (
           plantasFiltradas.map((planta) => (
             <View key={planta.id} style={styles.cardPlanta}>
-              <Image
-                source={{ uri: planta.imagem || imagemPadrao }}
-                style={styles.imagemPlanta}
-                resizeMode="cover"
-              />
+              {(() => {
+                const fontes = obterFontesImagem(planta);
+                const tentativa = tentativasImagem[planta.id] || 0;
+
+                if (tentativa >= fontes.length) {
+                  return (
+                    <View style={[styles.imagemPlanta, styles.imagemReserva]}>
+                      <Text style={styles.imagemReservaIcone}>🌿</Text>
+                      <Text style={styles.imagemReservaTexto}>
+                        {planta.nome}
+                      </Text>
+                    </View>
+                  );
+                }
+
+                return (
+                  <Image
+                    source={{ uri: fontes[tentativa] }}
+                    style={styles.imagemPlanta}
+                    resizeMode="cover"
+                    onError={() =>
+                      setTentativasImagem((estado) => ({
+                        ...estado,
+                        [planta.id]: tentativa + 1,
+                      }))
+                    }
+                  />
+                );
+              })()}
 
               <View style={styles.informacoesPlanta}>
                 <Text style={styles.nomePlanta}>
@@ -440,7 +497,7 @@ export default function PlantasScreen({ onVoltar }) {
 
           <TextInput
             style={styles.input}
-            placeholder="https://exemplo.com/imagem.jpg"
+            placeholder="https://blog.plantie.com.br/wp-content/uploads/2022/06/como-cuidar-da-jiboia-verde.jpg"
             placeholderTextColor={cores.textoClaro}
             value={imagem}
             onChangeText={setImagem}
@@ -645,26 +702,48 @@ const styles = StyleSheet.create({
 
   cardPlanta: {
     backgroundColor: cores.branco,
-    borderRadius: 17,
-    marginBottom: 15,
+    borderRadius: 19,
+    marginBottom: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: cores.linha,
+    shadowColor: '#304735',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
   imagemPlanta: {
     width: '100%',
-    height: 170,
+    height: 190,
     backgroundColor: cores.verdeClaro,
   },
 
+  imagemReserva: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#E8EDE3',
+  },
+
+  imagemReservaIcone: {
+    fontSize: 42,
+  },
+
+  imagemReservaTexto: {
+    color: cores.verde,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
   informacoesPlanta: {
-    padding: 15,
+    padding: 17,
   },
 
   nomePlanta: {
     color: cores.verdeEscuro,
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: 'bold',
   },
 

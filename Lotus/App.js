@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -11,6 +11,7 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -25,27 +26,74 @@ import {
 } from './storage';
 
 // ------------------------------------------
-// PALETA E TIPOGRAFIA DO APLICATIVO
+// PALETAS (CLARO E NOTURNO) E TIPOGRAFIA
 // ------------------------------------------
 
-const C = {
-  fundo: '#F6F4EE',
-  fundoSecundario: '#EFECE3',
-  branco: '#FFFFFF',
-  verde: '#3A5340',
-  verdeEscuro: '#273A2C',
-  verdeMedio: '#55725B',
-  salvia: '#84977D',
-  verdeClaro: '#E7EDE0',
-  areia: '#ECE3D5',
-  areiaEscura: '#DFD2BE',
-  marrom: '#9A7556',
-  texto: '#2C3128',
-  textoSuave: '#676B61',
-  cinza: '#8E9187',
-  linha: '#E4E1D6',
-  erroFundo: '#F8EAE6',
-  erroTexto: '#A44E40',
+const TEMAS = {
+  claro: {
+    fundo: '#F6F4EE',
+    fundoSecundario: '#EFECE3',
+    branco: '#FFFFFF',
+    verde: '#3A5340',
+    verdeEscuro: '#273A2C',
+    verdeMedio: '#55725B',
+    salvia: '#84977D',
+    verdeClaro: '#E7EDE0',
+    areia: '#ECE3D5',
+    areiaEscura: '#DFD2BE',
+    marrom: '#9A7556',
+    texto: '#2C3128',
+    textoSuave: '#676B61',
+    cinza: '#8E9187',
+    linha: '#E4E1D6',
+    erroFundo: '#F8EAE6',
+    erroTexto: '#A44E40',
+    heroFundo: '#3A5340',
+    heroTitulo: '#FFFFFF',
+    heroSubtitulo: '#E4E9DF',
+    heroEtiqueta: '#D5DFCE',
+    heroBotaoFundo: '#ECE3D5',
+    heroBotaoTexto: '#273A2C',
+    botaoPrimarioFundo: '#3A5340',
+    botaoPrimarioTexto: '#FFFFFF',
+    detalhesFundo: '#F8F7F1',
+    detalhesBorda: '#ECE9DF',
+    formularioPlantasFundo: '#E7EDE0',
+    formularioPlantasBorda: '#D6DFCC',
+    dicaTitulo: '#273A2C',
+  },
+  escuro: {
+    fundo: '#121613',
+    fundoSecundario: '#1B211D',
+    branco: '#1A201C',
+    verde: '#88B092',
+    verdeEscuro: '#E5ECE6',
+    verdeMedio: '#6D9376',
+    salvia: '#5C7362',
+    verdeClaro: '#233026',
+    areia: '#25231E',
+    areiaEscura: '#36322A',
+    marrom: '#CFA582',
+    texto: '#E6EAE4',
+    textoSuave: '#A2A89F',
+    cinza: '#777D74',
+    linha: '#29312B',
+    erroFundo: '#3A211E',
+    erroTexto: '#F29A8C',
+    heroFundo: '#1F3024',
+    heroTitulo: '#F2F6F3',
+    heroSubtitulo: '#C8D3CA',
+    heroEtiqueta: '#A8C2AE',
+    heroBotaoFundo: '#88B092',
+    heroBotaoTexto: '#121613',
+    botaoPrimarioFundo: '#5A7D63',
+    botaoPrimarioTexto: '#FFFFFF',
+    detalhesFundo: '#151A17',
+    detalhesBorda: '#29312B',
+    formularioPlantasFundo: '#1D2620',
+    formularioPlantasBorda: '#2C3A31',
+    dicaTitulo: '#E6EAE4',
+  },
 };
 
 const FONTE_SERIFA = Platform.select({
@@ -56,16 +104,16 @@ const FONTE_SERIFA = Platform.select({
 
 const SOMBRA_SUAVE = Platform.select({
   ios: {
-    shadowColor: '#273A2C',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.08,
     shadowRadius: 14,
   },
   android: {
     elevation: 3,
   },
   default: {
-    boxShadow: '0 8px 24px rgba(39, 58, 44, 0.06)',
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
   },
 });
 
@@ -73,40 +121,547 @@ const SOMBRA_SUAVE = Platform.select({
 // CONTEÚDOS INICIAIS
 // ------------------------------------------
 
-const inspiracoes = [
+const inspiracoesBase = [
   {
     titulo: 'Natural e acolhedor',
     categoria: 'Interiores',
-    descricao: 'Madeira clara, linho cru, fibras naturais e tons terrosos em harmonia.',
+    descricao: 'Madeira, fibras naturais e tons terrosos.',
+    imagem:
+      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80',
     simbolo: '01',
-    tag: 'Texturas orgânicas',
-    imagem: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=700',
+    ambiente: 'Sala de estar',
+    paleta: [
+      { nome: 'Areia', cor: '#D8C3A5' },
+      { nome: 'Off-white', cor: '#F5F1E8' },
+      { nome: 'Caramelo', cor: '#A97850' },
+      { nome: 'Verde oliva', cor: '#66724F' },
+    ],
+    objetos: [
+      'Sofá de linho ou algodão',
+      'Mesa lateral de madeira',
+      'Cestos de fibras naturais',
+      'Luminária com luz quente',
+    ],
+    formas: [
+      'Móveis com cantos arredondados',
+      'Mesas orgânicas',
+      'Tapete de formato irregular',
+    ],
+    circulacao: [
+      'Deixe um caminho livre entre a entrada e as áreas de uso',
+      'Evite bloquear janelas com móveis altos',
+      'Prefira cortinas leves para permitir a passagem do ar',
+    ],
+    plantas: ['Costela-de-adão', 'Ficus lyrata', 'Jiboia pendente'],
   },
   {
     titulo: 'Jardins pequenos',
     categoria: 'Paisagismo',
-    descricao: 'Soluções verticais e vasos em diferentes alturas para varandas compactas.',
+    descricao: 'Ideias para aproveitar cada cantinho.',
+    imagem:
+      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=1200&q=80',
     simbolo: '02',
-    tag: 'Otimização verde',
-    imagem: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=700',
+    ambiente: 'Varanda ou quintal compacto',
+    paleta: [
+      { nome: 'Verde folha', cor: '#657A52' },
+      { nome: 'Sálvia', cor: '#A8B49A' },
+      { nome: 'Terracota', cor: '#B96F50' },
+      { nome: 'Pedra', cor: '#D8D2C5' },
+    ],
+    objetos: [
+      'Vasos de barro em diferentes alturas',
+      'Banco estreito de madeira',
+      'Cachepôs suspensos',
+      'Pedriscos ou casca de pinus para acabamento',
+    ],
+    formas: [
+      'Canteiros curvos para suavizar o espaço',
+      'Jardineiras verticais',
+      'Composição em níveis: chão, apoio e parede',
+    ],
+    circulacao: [
+      'Mantenha uma faixa livre para caminhar e cuidar das plantas',
+      'Use vasos estreitos nas laterais da passagem',
+      'Não bloqueie portas, portões ou pontos de ventilação',
+    ],
+    plantas: [
+      'Liríope ou grama-preta para bordaduras',
+      'Lambari para meia-sombra',
+      'Ráfis para cantos protegidos',
+    ],
   },
   {
     titulo: 'Minimalismo orgânico',
     categoria: 'Interiores',
-    descricao: 'Formas curvas, iluminação difusa e poucos elementos bem escolhidos.',
+    descricao: 'Formas simples e materiais naturais.',
+    imagem:
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80',
     simbolo: '03',
-    tag: 'Calma visual',
-    imagem: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700',
+    ambiente: 'Sala e jantar',
+    paleta: [
+      { nome: 'Branco quente', cor: '#F3F0E8' },
+      { nome: 'Greige', cor: '#C9C1B4' },
+      { nome: 'Madeira clara', cor: '#B58A63' },
+      { nome: 'Verde acinzentado', cor: '#899482' },
+    ],
+    objetos: [
+      'Sofá de linhas retas e tecido natural',
+      'Mesa de centro baixa',
+      'Cerâmicas artesanais',
+      'Poucos objetos decorativos, escolhidos com intenção',
+    ],
+    formas: [
+      'Volumes simples e geométricos',
+      'Contraste entre linhas retas e uma peça curva',
+      'Prateleiras leves e sem excesso de informação',
+    ],
+    circulacao: [
+      'Evite excesso de móveis e deixe áreas de passagem desobstruídas',
+      'Posicione móveis sem encostar na abertura de portas e janelas',
+      'Crie um espaço livre ao redor das áreas de convivência',
+    ],
+    plantas: ['Zamioculca', 'Espada-de-são-jorge', 'Pacová'],
   },
   {
     titulo: 'Verde dentro de casa',
     categoria: 'Plantas',
-    descricao: 'Como criar pontos focais botânicos em salas, escritórios e quartos.',
+    descricao: 'Como trazer a natureza para perto.',
+    imagem:
+      'https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1200&q=80',
     simbolo: '04',
-    tag: 'Urban jungle',
-    imagem: 'https://images.unsplash.com/photo-1545241047-6083a3684587?w=700',
+    ambiente: 'Sala, escritório ou quarto',
+    paleta: [
+      { nome: 'Verde profundo', cor: '#3F5B45' },
+      { nome: 'Verde claro', cor: '#B7C6A8' },
+      { nome: 'Creme', cor: '#F2EBDD' },
+      { nome: 'Argila', cor: '#B77D61' },
+    ],
+    objetos: [
+      'Suportes de plantas em madeira',
+      'Prateleiras próximas à luz natural',
+      'Cachepôs de cerâmica',
+      'Bancos ou mesas auxiliares para agrupar vasos',
+    ],
+    formas: [
+      'Combine folhas grandes e pequenas',
+      'Alterne plantas pendentes e verticais',
+      'Agrupe vasos em números ímpares e alturas diferentes',
+    ],
+    circulacao: [
+      'Não concentre vasos em frente às janelas',
+      'Deixe espaço entre os agrupamentos para o ar circular',
+      'Mantenha ventiladores e saídas de ar desobstruídos',
+    ],
+    plantas: [
+      'Jiboia',
+      'Clorofito',
+      'Costela-de-adão',
+      'Maranta (em local sem sol direto)',
+    ],
+  },
+  {
+    titulo: 'Japandi: calma e equilíbrio',
+    categoria: 'Interiores',
+    descricao: 'A simplicidade japonesa encontra o aconchego escandinavo.',
+    imagem:
+      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '05',
+    ambiente: 'Sala e quarto',
+    paleta: [
+      { nome: 'Linho', cor: '#E8DFD0' },
+      { nome: 'Carvão', cor: '#454640' },
+      { nome: 'Freijó', cor: '#B98B62' },
+      { nome: 'Oliva seco', cor: '#777A5B' },
+    ],
+    objetos: [
+      'Sofá baixo de tecido natural',
+      'Mesa de madeira de linhas simples',
+      'Cerâmicas artesanais em tons neutros',
+      'Luminárias de papel ou fibras',
+    ],
+    formas: [
+      'Linhas retas combinadas com curvas suaves',
+      'Poucos móveis e bastante espaço vazio',
+      'Composições assimétricas e equilibradas',
+    ],
+    circulacao: [
+      'Mantenha o centro do cômodo livre',
+      'Prefira móveis baixos para preservar a sensação de amplitude',
+      'Use cortinas leves e não bloqueie janelas',
+    ],
+    plantas: [
+      'Ficus elastica',
+      'Zamioculca',
+      'Bambu-da-sorte em local adequado à luz',
+    ],
+  },
+  {
+    titulo: 'Industrial urbano',
+    categoria: 'Interiores',
+    descricao: 'Texturas marcantes, metal e personalidade urbana.',
+    imagem:
+      'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '06',
+    ambiente: 'Sala e cozinha integradas',
+    paleta: [
+      { nome: 'Grafite', cor: '#3C4142' },
+      { nome: 'Concreto', cor: '#9B9A91' },
+      { nome: 'Ferrugem', cor: '#A65E42' },
+      { nome: 'Madeira', cor: '#80583D' },
+    ],
+    objetos: [
+      'Estantes metálicas pretas',
+      'Mesa de madeira robusta',
+      'Pendentes de metal',
+      'Prateleiras abertas e peças vintage',
+    ],
+    formas: [
+      'Estruturas aparentes e linhas retas',
+      'Contraste entre superfícies brutas e peças aconchegantes',
+      'Prateleiras verticais para aproveitar paredes',
+    ],
+    circulacao: [
+      'Evite móveis volumosos no caminho entre cozinha e sala',
+      'Deixe janelas e vãos livres',
+      'Use tapetes para delimitar áreas sem criar barreiras',
+    ],
+    plantas: [
+      'Espada-de-são-jorge',
+      'Jiboia em prateleira alta',
+      'Ráfis em cantos iluminados',
+    ],
+  },
+  {
+    titulo: 'Boho natural',
+    categoria: 'Interiores',
+    descricao: 'Camadas, texturas artesanais e um clima descontraído.',
+    imagem:
+      'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '07',
+    ambiente: 'Sala, quarto ou varanda',
+    paleta: [
+      { nome: 'Terracota', cor: '#B86F50' },
+      { nome: 'Mostarda', cor: '#C49A45' },
+      { nome: 'Creme', cor: '#F0E5D2' },
+      { nome: 'Verde musgo', cor: '#59664A' },
+    ],
+    objetos: [
+      'Tapete de trama artesanal',
+      'Almofadas de diferentes tecidos',
+      'Cestos de palha e macramê',
+      'Pufes e luminárias de fibras',
+    ],
+    formas: [
+      'Sobreposição de tecidos e estampas coordenadas',
+      'Mistura de peças arredondadas e orgânicas',
+      'Agrupamentos de quadros e objetos afetivos',
+    ],
+    circulacao: [
+      'Concentre os acessórios em pontos específicos para não ocupar passagens',
+      'Prefira móveis leves e fáceis de deslocar',
+      'Mantenha portas e janelas desobstruídas',
+    ],
+    plantas: ['Jiboia', 'Columéia', 'Costela-de-adão'],
+  },
+  {
+    titulo: 'Mediterrâneo leve',
+    categoria: 'Interiores',
+    descricao: 'Branco ensolarado, azul suave e materiais naturais.',
+    imagem:
+      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '08',
+    ambiente: 'Sala, cozinha ou área gourmet',
+    paleta: [
+      { nome: 'Cal', cor: '#F3EFE4' },
+      { nome: 'Azul oceano', cor: '#668B9A' },
+      { nome: 'Oliva', cor: '#81865C' },
+      { nome: 'Barro', cor: '#C27B5B' },
+    ],
+    objetos: [
+      'Mesa de madeira clara',
+      'Cerâmicas azuladas',
+      'Cortinas de linho',
+      'Cestos e luminárias de palha',
+    ],
+    formas: [
+      'Arcos em nichos ou espelhos',
+      'Bordas arredondadas e superfícies texturizadas',
+      'Composição clara com poucos pontos de cor',
+    ],
+    circulacao: [
+      'Aproveite a ventilação cruzada quando houver janelas em paredes opostas',
+      'Use cortinas leves',
+      'Evite bloquear a entrada de luz natural',
+    ],
+    plantas: [
+      'Alecrim em local ensolarado',
+      'Lavanda em área externa adequada',
+      'Oliveira em vaso somente onde houver luz suficiente',
+    ],
+  },
+  {
+    titulo: 'Quarto sereno',
+    categoria: 'Interiores',
+    descricao: 'Um refúgio confortável para desacelerar e descansar.',
+    imagem:
+      'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '09',
+    ambiente: 'Quarto',
+    paleta: [
+      { nome: 'Azul névoa', cor: '#AABBC2' },
+      { nome: 'Areia rosada', cor: '#D8BFB2' },
+      { nome: 'Branco suave', cor: '#F4F0E8' },
+      { nome: 'Taupe', cor: '#88796F' },
+    ],
+    objetos: [
+      'Cabeceira estofada ou de madeira',
+      'Abajures com luz quente',
+      'Roupa de cama em algodão',
+      'Cortinas com bom controle de luminosidade',
+    ],
+    formas: [
+      'Cabeceira horizontal para ampliar visualmente',
+      'Mesas laterais compactas',
+      'Decoração simétrica e pouco carregada',
+    ],
+    circulacao: [
+      'Garanta passagem confortável dos dois lados da cama quando possível',
+      'Não posicione móveis diante da abertura das janelas',
+      'Mantenha a área próxima à porta livre',
+    ],
+    plantas: ['Clorofito', 'Peperômia', 'Maranta em local de luz indireta'],
+  },
+  {
+    titulo: 'Home office funcional',
+    categoria: 'Interiores',
+    descricao: 'Um espaço produtivo, organizado e cheio de luz.',
+    imagem:
+      'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '10',
+    ambiente: 'Escritório ou canto de estudos',
+    paleta: [
+      { nome: 'Azul petróleo', cor: '#315A63' },
+      { nome: 'Cinza claro', cor: '#D8D9D4' },
+      { nome: 'Madeira mel', cor: '#B88758' },
+      { nome: 'Verde sálvia', cor: '#9AA58D' },
+    ],
+    objetos: [
+      'Mesa com profundidade adequada',
+      'Cadeira ergonômica',
+      'Organizadores de mesa',
+      'Luminária direcionável e painel para recados',
+    ],
+    formas: [
+      'Prateleiras verticais para liberar a bancada',
+      'Mesa reta ou em L conforme o espaço',
+      'Fios organizados e superfícies desimpedidas',
+    ],
+    circulacao: [
+      'Deixe espaço para afastar a cadeira sem bloquear a passagem',
+      'Posicione a tela evitando reflexos diretos',
+      'Mantenha a janela livre para ventilação',
+    ],
+    plantas: ['Jiboia', 'Zamioculca', 'Clorofito'],
+  },
+  {
+    titulo: 'Varanda tropical',
+    categoria: 'Paisagismo',
+    descricao: 'Um pequeno refúgio verde para relaxar ao ar livre.',
+    imagem:
+      'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '11',
+    ambiente: 'Varanda e sacada',
+    paleta: [
+      { nome: 'Verde mata', cor: '#355B43' },
+      { nome: 'Folha nova', cor: '#91A96F' },
+      { nome: 'Palha', cor: '#D8C49D' },
+      { nome: 'Cobre', cor: '#A96646' },
+    ],
+    objetos: [
+      'Poltrona compacta para área externa',
+      'Vasos resistentes ao clima local',
+      'Banco-baú para guardar acessórios',
+      'Lanternas e iluminação indireta',
+    ],
+    formas: [
+      'Agrupe vasos em alturas diferentes',
+      'Use jardineiras no perímetro sem fechar a passagem',
+      'Combine folhas largas, pendentes e verticais',
+    ],
+    circulacao: [
+      'Preserve a passagem até a porta',
+      'Não sobrecarregue o guarda-corpo com vasos',
+      'Considere a direção do vento e a drenagem da água',
+    ],
+    plantas: [
+      'Clúsia',
+      'Liríope',
+      'Jiboia em local protegido',
+      'Pleomele conforme incidência de luz',
+    ],
+  },
+  {
+    titulo: 'Jardim vertical',
+    categoria: 'Paisagismo',
+    descricao: 'Verde nas paredes para aproveitar espaços compactos.',
+    imagem:
+      'https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '12',
+    ambiente: 'Varanda, quintal ou área de serviço',
+    paleta: [
+      { nome: 'Verde profundo', cor: '#294C3B' },
+      { nome: 'Sálvia clara', cor: '#A8B69A' },
+      { nome: 'Cimento', cor: '#A9A9A1' },
+      { nome: 'Madeira', cor: '#9A704E' },
+    ],
+    objetos: [
+      'Painel modular próprio para jardim vertical',
+      'Irrigação compatível com as espécies',
+      'Vasos leves com boa drenagem',
+      'Suportes resistentes à umidade',
+    ],
+    formas: [
+      'Módulos retangulares em composição contínua',
+      'Desenho em faixas ou blocos',
+      'Mistura de plantas pendentes e compactas',
+    ],
+    circulacao: [
+      'Não instale o painel em passagem estreita',
+      'Verifique a ventilação e a impermeabilização da parede',
+      'Deixe acesso para manutenção e rega',
+    ],
+    plantas: [
+      'Peperômias',
+      'Samambaia em local úmido e protegido',
+      'Lambari',
+      'Jiboia',
+    ],
+  },
+  {
+    titulo: 'Entrada acolhedora',
+    categoria: 'Paisagismo',
+    descricao: 'Um primeiro olhar convidativo com vasos, textura e iluminação.',
+    imagem:
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+    simbolo: '13',
+    ambiente: 'Hall, entrada ou fachada',
+    paleta: [
+      { nome: 'Verde cipreste', cor: '#405B4A' },
+      { nome: 'Pedra clara', cor: '#D5D0C4' },
+      { nome: 'Madeira escura', cor: '#76533F' },
+      { nome: 'Bronze', cor: '#A47A4E' },
+    ],
+    objetos: [
+      'Vaso de destaque junto à porta',
+      'Banco estreito ou aparador',
+      'Arandela de luz quente',
+      'Capacho de fibra natural',
+    ],
+    formas: [
+      'Composição em pares para criar equilíbrio',
+      'Um vaso alto combinado com volumes menores',
+      'Caminho visual livre até a entrada',
+    ],
+    circulacao: [
+      'Mantenha a abertura completa da porta',
+      'Não reduza a largura útil da passagem com vasos',
+      'Escolha plantas que não tenham espinhos em áreas de circulação',
+    ],
+    plantas: [
+      'Ráfis',
+      'Buxinho em local adequado',
+      'Lírio-da-paz em entrada protegida e iluminada',
+    ],
   },
 ];
+
+const opcoesPaletas = [
+  [
+    { nome: 'Rosa antigo', cor: '#C98F91' },
+    { nome: 'Creme', cor: '#F1E5D5' },
+    { nome: 'Vinho', cor: '#713F4A' },
+    { nome: 'Verde seco', cor: '#87917A' },
+  ],
+  [
+    { nome: 'Azul petróleo', cor: '#315D66' },
+    { nome: 'Areia', cor: '#D9C7A7' },
+    { nome: 'Mostarda', cor: '#C59A43' },
+    { nome: 'Marfim', cor: '#F4F0E5' },
+  ],
+  [
+    { nome: 'Lavanda', cor: '#A99ABF' },
+    { nome: 'Cinza claro', cor: '#D8D8D3' },
+    { nome: 'Ameixa', cor: '#70546F' },
+    { nome: 'Verde névoa', cor: '#AAB7A4' },
+  ],
+  [
+    { nome: 'Terracota', cor: '#B96F50' },
+    { nome: 'Pêssego', cor: '#E8B99E' },
+    { nome: 'Palha', cor: '#E8D8B8' },
+    { nome: 'Oliva', cor: '#737B4F' },
+  ],
+  [
+    { nome: 'Azul céu', cor: '#9DBBCB' },
+    { nome: 'Azul profundo', cor: '#42677C' },
+    { nome: 'Branco', cor: '#F5F4EF' },
+    { nome: 'Caramelo', cor: '#B78356' },
+  ],
+  [
+    { nome: 'Verde floresta', cor: '#355846' },
+    { nome: 'Sálvia', cor: '#A8B49A' },
+    { nome: 'Argila', cor: '#C47C62' },
+    { nome: 'Linho', cor: '#E9DFCC' },
+  ],
+  [
+    { nome: 'Amarelo manteiga', cor: '#E8D58E' },
+    { nome: 'Azul acinzentado', cor: '#829AA4' },
+    { nome: 'Branco quente', cor: '#F3EBDD' },
+    { nome: 'Madeira', cor: '#A97850' },
+  ],
+  [
+    { nome: 'Coral', cor: '#D98270' },
+    { nome: 'Verde água', cor: '#8EB7A8' },
+    { nome: 'Baunilha', cor: '#F1E4C8' },
+    { nome: 'Grafite', cor: '#55565A' },
+  ],
+  [
+    { nome: 'Mostarda', cor: '#C59B3B' },
+    { nome: 'Azul marinho', cor: '#354B65' },
+    { nome: 'Cinza pedra', cor: '#B9B7AE' },
+    { nome: 'Branco', cor: '#F7F4EC' },
+  ],
+  [
+    { nome: 'Malva', cor: '#B89AAA' },
+    { nome: 'Verde sálvia', cor: '#A0AA91' },
+    { nome: 'Areia rosada', cor: '#D9BFB0' },
+    { nome: 'Cacau', cor: '#76594B' },
+  ],
+  [
+    { nome: 'Verde limão suave', cor: '#B5C77B' },
+    { nome: 'Azul piscina', cor: '#75B7B4' },
+    { nome: 'Branco', cor: '#F5F2E8' },
+    { nome: 'Madeira clara', cor: '#C49A72' },
+  ],
+  [
+    { nome: 'Ferrugem', cor: '#A85E43' },
+    { nome: 'Concreto', cor: '#A7A7A0' },
+    { nome: 'Preto suave', cor: '#3E4140' },
+    { nome: 'Mel', cor: '#C99B62' },
+  ],
+  [
+    { nome: 'Lilás', cor: '#B7A5C9' },
+    { nome: 'Verde menta', cor: '#A7C7B2' },
+    { nome: 'Creme', cor: '#F2EBDD' },
+    { nome: 'Rosa chá', cor: '#D6A7A0' },
+  ],
+];
+
+const paletasEmbaralhadas = [...opcoesPaletas].sort(() => Math.random() - 0.5);
+const inspiracoes = inspiracoesBase.map((item, index) => ({
+  ...item,
+  paleta: paletasEmbaralhadas[index % paletasEmbaralhadas.length],
+  numeroPaleta: index + 1,
+}));
 
 const plantasIniciais = [
   {
@@ -115,7 +670,8 @@ const plantasIniciais = [
     categoria: 'Internas',
     luz: 'Luz indireta',
     agua: '1 a 2x por semana',
-    imagem: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600',
+    imagem:
+      'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600',
   },
   {
     id: '2',
@@ -123,7 +679,8 @@ const plantasIniciais = [
     categoria: 'Fáceis de cuidar',
     luz: 'Meia-sombra',
     agua: 'Solo seco ao toque',
-    imagem: 'https://images.unsplash.com/photo-1614594895304-fe7116ac3b47?w=600',
+    imagem:
+      'https://images.unsplash.com/photo-1614594895304-fe7116ac3b47?w=600',
   },
   {
     id: '3',
@@ -131,7 +688,8 @@ const plantasIniciais = [
     categoria: 'Fáceis de cuidar',
     luz: 'Sol ou sombra',
     agua: 'Pouca água',
-    imagem: 'https://images.unsplash.com/photo-1593482892290-f54927ae2b3d?w=600',
+    imagem:
+      'https://images.unsplash.com/photo-1593482892290-f54927ae2b3d?w=600',
   },
   {
     id: '4',
@@ -139,7 +697,8 @@ const plantasIniciais = [
     categoria: 'Internas',
     luz: 'Luz indireta',
     agua: 'Solo levemente úmido',
-    imagem: 'https://images.unsplash.com/photo-1593691509543-c55fb32e5cee?w=600',
+    imagem:
+      'https://images.unsplash.com/photo-1593691509543-c55fb32e5cee?w=600',
   },
 ];
 
@@ -150,17 +709,26 @@ const plantasIniciais = [
 export default function App() {
   const [tela, setTela] = useState('inicio');
 
+  // Tema / Modo Noturno
+  const [modoNoturno, setModoNoturno] = useState(false);
+  const C = modoNoturno ? TEMAS.escuro : TEMAS.claro;
+  const styles = useMemo(() => createStyles(C, modoNoturno), [C, modoNoturno]);
+
   // Projetos
   const [projetos, setProjetos] = useState([]);
   const [nome, setNome] = useState('');
   const [ambiente, setAmbiente] = useState('');
   const [descricao, setDescricao] = useState('');
+  const [paletaProjeto, setPaletaProjeto] = useState([]);
+  const [numeroPaletaProjeto, setNumeroPaletaProjeto] = useState(null);
+  const [inspiracaoProjeto, setInspiracaoProjeto] = useState('');
   const [projetoSelecionado, setProjetoSelecionado] = useState(null);
   const [editandoId, setEditandoId] = useState(null);
 
   // Inspirações
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState('Todos');
+  const [inspiracaoSelecionada, setInspiracaoSelecionada] = useState(null);
 
   // Plantas
   const [plantas, setPlantas] = useState(plantasIniciais);
@@ -176,7 +744,7 @@ export default function App() {
   const [usuario, setUsuario] = useState(null);
   const [carregandoSessao, setCarregandoSessao] = useState(true);
   const [carregandoAuth, setCarregandoAuth] = useState(false);
-  const [modoAuth, setModoAuth] = useState('login'); // 'login' | 'cadastro'
+  const [modoAuth, setModoAuth] = useState('login');
   const [nomeCadastro, setNomeCadastro] = useState('');
   const [emailAuth, setEmailAuth] = useState('');
   const [senhaAuth, setSenhaAuth] = useState('');
@@ -184,10 +752,15 @@ export default function App() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erroAuth, setErroAuth] = useState('');
 
-  // Restaura a sessão e carrega somente os projetos da conta conectada.
+  // Restaura a sessão, o tema e os projetos da conta conectada.
   useEffect(() => {
     async function restaurarSessao() {
       try {
+        const temaSalvo = await AsyncStorage.getItem('@lotus:tema');
+        if (temaSalvo === 'escuro') {
+          setModoNoturno(true);
+        }
+
         const sessaoSalva = await AsyncStorage.getItem('@lotus:sessao');
         if (sessaoSalva) {
           const sessao = JSON.parse(sessaoSalva);
@@ -207,6 +780,20 @@ export default function App() {
 
     restaurarSessao();
   }, []);
+
+  // Alterna e salva a preferência do modo noturno.
+  async function alternarModoNoturno(valor) {
+    const novoValor = typeof valor === 'boolean' ? valor : !modoNoturno;
+    setModoNoturno(novoValor);
+    try {
+      await AsyncStorage.setItem(
+        '@lotus:tema',
+        novoValor ? 'escuro' : 'claro'
+      );
+    } catch (erro) {
+      console.error('Erro ao salvar tema:', erro);
+    }
+  }
 
   // Atualiza a lista e salva os projetos separados por usuário.
   async function atualizarProjetos(lista) {
@@ -257,7 +844,12 @@ export default function App() {
 
   // Realiza o cadastro de uma nova conta no storage.
   async function cadastrarConta() {
-    if (!nomeCadastro.trim() || !emailAuth.trim() || !senhaAuth || !confirmarSenha) {
+    if (
+      !nomeCadastro.trim() ||
+      !emailAuth.trim() ||
+      !senhaAuth ||
+      !confirmarSenha
+    ) {
       setErroAuth('Preencha todos os campos.');
       return;
     }
@@ -339,6 +931,9 @@ export default function App() {
       nome: nome.trim(),
       ambiente: ambiente.trim(),
       descricao: descricao.trim(),
+      paleta: paletaProjeto,
+      numeroPaleta: numeroPaletaProjeto,
+      inspiracao: inspiracaoProjeto,
     };
 
     await atualizarProjetos([...projetos, novoProjeto]);
@@ -346,6 +941,9 @@ export default function App() {
     setNome('');
     setAmbiente('');
     setDescricao('');
+    setPaletaProjeto([]);
+    setNumeroPaletaProjeto(null);
+    setInspiracaoProjeto('');
 
     Alert.alert('Projeto criado', 'Seu planejamento foi salvo.');
   }
@@ -355,6 +953,9 @@ export default function App() {
     setNome(projeto.nome);
     setAmbiente(projeto.ambiente);
     setDescricao(projeto.descricao || '');
+    setPaletaProjeto(projeto.paleta || []);
+    setNumeroPaletaProjeto(projeto.numeroPaleta || null);
+    setInspiracaoProjeto(projeto.inspiracao || '');
     setEditandoId(projeto.id);
   }
 
@@ -375,6 +976,9 @@ export default function App() {
             nome: nome.trim(),
             ambiente: ambiente.trim(),
             descricao: descricao.trim(),
+            paleta: paletaProjeto,
+            numeroPaleta: numeroPaletaProjeto,
+            inspiracao: inspiracaoProjeto,
           }
         : item
     );
@@ -384,6 +988,9 @@ export default function App() {
     setNome('');
     setAmbiente('');
     setDescricao('');
+    setPaletaProjeto([]);
+    setNumeroPaletaProjeto(null);
+    setInspiracaoProjeto('');
     setEditandoId(null);
     setProjetoSelecionado(null);
 
@@ -395,6 +1002,9 @@ export default function App() {
     setNome('');
     setAmbiente('');
     setDescricao('');
+    setPaletaProjeto([]);
+    setNumeroPaletaProjeto(null);
+    setInspiracaoProjeto('');
     setEditandoId(null);
   }
 
@@ -564,7 +1174,7 @@ export default function App() {
   if (carregandoSessao) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <StatusBar style="dark" />
+        <StatusBar style={modoNoturno ? 'light' : 'dark'} />
         <Text style={styles.logo}>
           lotus<Text style={styles.ponto}>.</Text>
         </Text>
@@ -586,7 +1196,7 @@ export default function App() {
 
     return (
       <SafeAreaView style={styles.container}>
-        <StatusBar style="dark" />
+        <StatusBar style={modoNoturno ? 'light' : 'dark'} />
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -730,7 +1340,7 @@ export default function App() {
                 activeOpacity={0.9}
               >
                 {carregandoAuth ? (
-                  <ActivityIndicator color={C.branco} />
+                  <ActivityIndicator color={C.botaoPrimarioTexto} />
                 ) : (
                   <Text style={styles.botaoPrincipalTexto}>
                     {ehCadastro ? 'Cadastrar e entrar  →' : 'Entrar no Lotus  →'}
@@ -803,7 +1413,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+      <StatusBar style={modoNoturno ? 'light' : 'dark'} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -988,6 +1598,38 @@ export default function App() {
                 textAlignVertical="top"
               />
 
+              {paletaProjeto.length > 0 && (
+                <View style={styles.projetoPaletaBox}>
+                  <View style={styles.projetoPaletaCabecalho}>
+                    <Text style={styles.projetoPaletaTitulo}>
+                      🎨 Paleta de cores
+                    </Text>
+                    <Text style={styles.projetoPaletaNumero}>
+                      PALETA Nº {String(numeroPaletaProjeto || 1).padStart(2, '0')}
+                    </Text>
+                  </View>
+                  <View style={styles.projetoPaletaLinha}>
+                    {paletaProjeto.map((cor, index) => (
+                      <View
+                        key={`${cor.cor}-${index}`}
+                        style={styles.projetoPaletaItem}
+                      >
+                        <View
+                          style={[
+                            styles.projetoPaletaAmostra,
+                            { backgroundColor: cor.cor },
+                          ]}
+                        />
+                        <Text style={styles.projetoPaletaNome}>
+                          {index + 1}. {cor.nome}
+                        </Text>
+                        <Text style={styles.projetoPaletaHex}>{cor.cor}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+
               <TouchableOpacity
                 style={styles.botaoPrincipal}
                 onPress={editandoId ? salvarEdicao : criarProjeto}
@@ -1060,6 +1702,40 @@ export default function App() {
                         <Text style={styles.projetoDescricao}>
                           {item.descricao || 'Nenhuma descrição adicionada.'}
                         </Text>
+                        {!!item.inspiracao && (
+                          <Text style={styles.projetoInspiracao}>
+                            Inspiração: {item.inspiracao}
+                          </Text>
+                        )}
+                        {!!item.paleta?.length && (
+                          <View style={styles.projetoPaletaSalva}>
+                            <Text style={styles.projetoPaletaTitulo}>
+                              🎨 Paleta nº{' '}
+                              {String(item.numeroPaleta || 1).padStart(2, '0')}
+                            </Text>
+                            <View style={styles.projetoPaletaLinha}>
+                              {item.paleta.map((cor, index) => (
+                                <View
+                                  key={`${cor.cor}-${index}`}
+                                  style={styles.projetoPaletaItem}
+                                >
+                                  <View
+                                    style={[
+                                      styles.projetoPaletaAmostra,
+                                      { backgroundColor: cor.cor },
+                                    ]}
+                                  />
+                                  <Text style={styles.projetoPaletaNome}>
+                                    {index + 1}. {cor.nome}
+                                  </Text>
+                                  <Text style={styles.projetoPaletaHex}>
+                                    {cor.cor}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          </View>
+                        )}
 
                         <View style={styles.acoesLinha}>
                           <TouchableOpacity
@@ -1109,7 +1785,8 @@ export default function App() {
             {renderTituloSecao({
               etiqueta: 'REPERTÓRIO VISUAL',
               titulo: 'Inspirações',
-              descricao: 'Ideias para observar, adaptar e levar para seus projetos.',
+              descricao:
+                'Ideias para observar, adaptar e levar para seus projetos.',
             })}
 
             <View style={styles.buscaContainer}>
@@ -1160,32 +1837,176 @@ export default function App() {
                   </Text>
                 </View>
               ) : (
-                filtradas.map((item) => (
-                  <View key={item.simbolo} style={styles.inspiracaoCard}>
-                    <Image
-                      source={{ uri: item.imagem }}
-                      style={styles.inspiracaoImagem}
-                      resizeMode="cover"
-                    />
-                    <View style={styles.inspiracaoCorpo}>
-                      <View style={styles.inspiracaoFaixa}>
-                        <View style={styles.inspiracaoBadge}>
+                filtradas.map((item) => {
+                  const selecionada = inspiracaoSelecionada === item.simbolo;
+
+                  return (
+                    <View key={item.simbolo} style={styles.inspiracaoCard}>
+                      <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() =>
+                          setInspiracaoSelecionada(
+                            selecionada ? null : item.simbolo
+                          )
+                        }
+                      >
+                        <View style={styles.inspiracaoImagemContainer}>
+                          <Image
+                            source={{ uri: item.imagem }}
+                            style={styles.inspiracaoImagem}
+                            resizeMode="cover"
+                          />
+                          <View style={styles.inspiracaoSeloImagem}>
+                            <Text style={styles.inspiracaoSeloTexto}>
+                              {item.categoria.toUpperCase()}
+                            </Text>
+                          </View>
+                          <View style={styles.inspiracaoNumeroImagem}>
+                            <Text style={styles.inspiracaoNumeroImagemTexto}>
+                              {item.simbolo}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.inspiracaoFaixa}>
                           <Text style={styles.inspiracaoCategoria}>
-                            {item.categoria.toUpperCase()}
+                            {item.ambiente || item.categoria}
+                          </Text>
+                          <Text style={styles.inspiracaoCategoria}>
+                            ↗ VER IDEIAS
                           </Text>
                         </View>
-                        <Text style={styles.inspiracaoNumero}>
-                          {item.simbolo} · {item.tag}
-                        </Text>
-                      </View>
 
-                      <Text style={styles.inspiracaoTitulo}>{item.titulo}</Text>
-                      <Text style={styles.inspiracaoDescricao}>
-                        {item.descricao}
-                      </Text>
+                        <Text style={styles.inspiracaoTitulo}>
+                          {item.titulo}
+                        </Text>
+                        <Text style={styles.inspiracaoDescricao}>
+                          {item.descricao}
+                        </Text>
+                        <Text style={styles.inspiracaoToque}>
+                          {selecionada
+                            ? 'Toque para recolher ↑'
+                            : 'Toque para ver mais detalhes →'}
+                        </Text>
+                      </TouchableOpacity>
+
+                      {selecionada && (
+                        <View style={styles.inspiracaoDetalhes}>
+                          <Text style={styles.inspiracaoDetalhesTexto}>
+                            {item.categoria === 'Paisagismo'
+                              ? 'Uma ideia prática para deixar sua área externa mais bonita, verde e gostosa de aproveitar.'
+                              : item.categoria === 'Plantas'
+                              ? 'Um jeito leve de trazer a natureza para perto, respeitando a luz e o espaço de cada planta.'
+                              : 'Uma inspiração para deixar o ambiente bonito, confortável e com a sua personalidade.'}
+                          </Text>
+
+                          <Text style={styles.inspiracaoSecaoTitulo}>
+                            🎨 CORES PARA EXPERIMENTAR
+                          </Text>
+                          <View style={styles.inspiracaoPaleta}>
+                            {item.paleta.map((cor) => (
+                              <View
+                                key={cor.nome}
+                                style={styles.inspiracaoCorItem}
+                              >
+                                <View
+                                  style={[
+                                    styles.inspiracaoAmostra,
+                                    { backgroundColor: cor.cor },
+                                  ]}
+                                />
+                                <Text style={styles.inspiracaoCorNome}>
+                                  {cor.nome}
+                                </Text>
+                                <Text style={styles.inspiracaoCorHex}>
+                                  {cor.cor}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+
+                          <View style={styles.inspiracaoBlocoIdeia}>
+                            <Text style={styles.inspiracaoSecaoTitulo}>
+                              🪑 OBJETOS E MATERIAIS
+                            </Text>
+                            <Text style={styles.inspiracaoResumo}>
+                              {item.objetos.slice(0, 3).join(' • ')}
+                            </Text>
+                          </View>
+
+                          <View style={styles.inspiracaoBlocoIdeia}>
+                            <Text style={styles.inspiracaoSecaoTitulo}>
+                              ◯ FORMAS E COMPOSIÇÃO
+                            </Text>
+                            <Text style={styles.inspiracaoResumo}>
+                              {item.formas.slice(0, 2).join(' • ')}
+                            </Text>
+                          </View>
+
+                          <View style={styles.inspiracaoBlocoIdeia}>
+                            <Text style={styles.inspiracaoSecaoTitulo}>
+                              ☀️ AR E CONFORTO
+                            </Text>
+                            <Text style={styles.inspiracaoResumo}>
+                              {item.circulacao.slice(0, 2).join(' • ')}
+                            </Text>
+                          </View>
+
+                          <View style={styles.inspiracaoBlocoIdeia}>
+                            <Text style={styles.inspiracaoSecaoTitulo}>
+                              🌿 PLANTINHAS QUE COMBINAM
+                            </Text>
+                            <Text style={styles.inspiracaoResumo}>
+                              {item.plantas.slice(0, 3).join(' • ')}
+                            </Text>
+                          </View>
+
+                          <Text style={styles.inspiracaoNota}>
+                            Escolha o que combina com seu espaço e adapte sem
+                            medo. O mais importante é ficar bonito e funcionar no
+                            dia a dia.
+                          </Text>
+
+                          <TouchableOpacity
+                            style={styles.inspiracaoUsarBotao}
+                            onPress={() => {
+                              setNome(item.titulo);
+                              setAmbiente(
+                                item.ambiente ||
+                                  (item.categoria === 'Paisagismo'
+                                    ? 'Jardim'
+                                    : item.categoria === 'Plantas'
+                                    ? 'Ambiente interno'
+                                    : 'Interiores')
+                              );
+                              setDescricao(
+                                `${item.descricao}\n\nObjetos: ${item.objetos
+                                  .slice(0, 3)
+                                  .join(', ')}.\nFormas: ${item.formas
+                                  .slice(0, 2)
+                                  .join(', ')}.\nConforto: ${item.circulacao
+                                  .slice(0, 2)
+                                  .join(', ')}.\nPlantas: ${item.plantas
+                                  .slice(0, 3)
+                                  .join(', ')}.`
+                              );
+                              setPaletaProjeto(item.paleta);
+                              setNumeroPaletaProjeto(item.numeroPaleta);
+                              setInspiracaoProjeto(item.titulo);
+                              setEditandoId(null);
+                              setInspiracaoSelecionada(null);
+                              navegar('projetos');
+                            }}
+                          >
+                            <Text style={styles.inspiracaoUsarTexto}>
+                              Usar esta ideia no meu projeto →
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
                     </View>
-                  </View>
-                ))
+                  );
+                })
               )}
             </View>
 
@@ -1436,9 +2257,7 @@ export default function App() {
                 </View>
               </View>
 
-              <Text style={styles.perfilNome}>
-                {usuario.nome || 'Lotus'}
-              </Text>
+              <Text style={styles.perfilNome}>{usuario.nome || 'Lotus'}</Text>
 
               {!!usuario.email && (
                 <Text style={styles.perfilEmail}>{usuario.email}</Text>
@@ -1448,6 +2267,30 @@ export default function App() {
                 <Text style={styles.perfilTagTexto}>
                   PAISAGISMO & INTERIORES
                 </Text>
+              </View>
+            </View>
+
+            {/* CARTÃO DO MODO NOTURNO NO PERFIL */}
+            <View style={styles.perfilCard}>
+              <Text style={styles.etiqueta}>PREFERÊNCIAS</Text>
+              <View style={styles.temaLinha}>
+                <View style={styles.temaInfo}>
+                  <Text style={styles.temaTitulo}>
+                    {modoNoturno ? '🌙  Modo noturno' : '☀️  Modo claro'}
+                  </Text>
+                  <Text style={styles.temaDescricao}>
+                    {modoNoturno
+                      ? 'Interface escura ativada para maior conforto visual.'
+                      : 'Ative o tema escuro para usar o app à noite.'}
+                  </Text>
+                </View>
+
+                <Switch
+                  value={modoNoturno}
+                  onValueChange={alternarModoNoturno}
+                  trackColor={{ false: C.areiaEscura, true: C.verde }}
+                  thumbColor={modoNoturno ? '#121613' : '#FFFFFF'}
+                />
               </View>
             </View>
 
@@ -1544,1293 +2387,1523 @@ export default function App() {
 }
 
 // ------------------------------------------
-// ESTILOS DO APLICATIVO
+// ESTILOS DINÂMICOS DO APLICATIVO
 // ------------------------------------------
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.fundo,
-  },
-
-  scrollCentralizado: {
-    width: '100%',
-    maxWidth: 680,
-    alignSelf: 'center',
-    paddingBottom: 16,
-  },
-
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: C.fundo,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: Platform.OS === 'android' ? 38 : 18,
-    paddingBottom: 20,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  headerLegenda: {
-    color: C.marrom,
-    fontSize: 9,
-    letterSpacing: 2.2,
-    fontWeight: '700',
-  },
-
-  logo: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 38,
-    fontWeight: 'bold',
-    letterSpacing: -1,
-  },
-
-  ponto: {
-    color: C.marrom,
-  },
-
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: C.verde,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SOMBRA_SUAVE,
-  },
-
-  avatarTexto: {
-    color: C.branco,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-
-  // Tela de Login / Cadastro
-  authScroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-
-  authHero: {
-    backgroundColor: C.verde,
-    padding: 28,
-    borderRadius: 22,
-    marginBottom: 16,
-    overflow: 'hidden',
-    maxWidth: 500,
-    width: '100%',
-    alignSelf: 'center',
-    ...SOMBRA_SUAVE,
-  },
-
-  authLogo: {
-    color: C.branco,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 42,
-    fontWeight: 'bold',
-    letterSpacing: -1,
-    marginBottom: 8,
-  },
-
-  authPonto: {
-    color: C.areiaEscura,
-  },
-
-  authSubtitulo: {
-    color: '#E4E9DF',
-    fontSize: 13,
-    lineHeight: 20,
-    maxWidth: 320,
-  },
-
-  authCard: {
-    backgroundColor: C.branco,
-    padding: 24,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.linha,
-    maxWidth: 500,
-    width: '100%',
-    alignSelf: 'center',
-    ...SOMBRA_SUAVE,
-  },
-
-  authAbas: {
-    flexDirection: 'row',
-    backgroundColor: C.fundoSecundario,
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 8,
-  },
-
-  authAba: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: 11,
-    alignItems: 'center',
-  },
-
-  authAbaAtiva: {
-    backgroundColor: C.verde,
-  },
-
-  authAbaTexto: {
-    color: C.textoSuave,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  authAbaTextoAtivo: {
-    color: C.branco,
-    fontWeight: 'bold',
-  },
-
-  authErroBox: {
-    backgroundColor: C.erroFundo,
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 8,
-  },
-
-  authErroTexto: {
-    color: C.erroTexto,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  labelLinha: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 15,
-    marginBottom: 7,
-  },
-
-  mostrarSenhaTexto: {
-    color: C.marrom,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  authTrocaLink: {
-    marginTop: 18,
-    alignItems: 'center',
-  },
-
-  authTrocaTexto: {
-    color: C.textoSuave,
-    fontSize: 12,
-  },
-
-  authTrocaDestaque: {
-    color: C.verde,
-    fontWeight: 'bold',
-  },
-
-  // Hero e Resumo
-  hero: {
-    backgroundColor: C.verde,
-    marginHorizontal: 20,
-    padding: 28,
-    minHeight: 315,
-    borderRadius: 24,
-    justifyContent: 'center',
-    overflow: 'hidden',
-    ...SOMBRA_SUAVE,
-  },
-
-  heroCirculoDecorativo: {
-    position: 'absolute',
-    width: 210,
-    height: 210,
-    borderRadius: 105,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    top: -60,
-    right: -40,
-  },
-
-  heroEtiqueta: {
-    color: '#D5DFCE',
-    fontSize: 9,
-    letterSpacing: 2.2,
-    fontWeight: '700',
-    marginBottom: 16,
-  },
-
-  heroTitulo: {
-    color: C.branco,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: '600',
-    maxWidth: 340,
-  },
-
-  heroDescricao: {
-    color: '#E4E9DF',
-    fontSize: 13,
-    lineHeight: 21,
-    marginTop: 14,
-    maxWidth: 330,
-  },
-
-  heroBotao: {
-    backgroundColor: C.areia,
-    paddingVertical: 14,
-    paddingHorizontal: 22,
-    borderRadius: 14,
-    alignSelf: 'flex-start',
-    marginTop: 24,
-  },
-
-  heroBotaoTexto: {
-    color: C.verdeEscuro,
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-
-  heroDecoracao: {
-    position: 'absolute',
-    color: '#FFFFFF',
-    opacity: 0.07,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 82,
-    right: 12,
-    bottom: 2,
-    fontWeight: 'bold',
-  },
-
-  resumo: {
-    marginHorizontal: 20,
-    marginTop: 18,
-    paddingVertical: 20,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: C.linha,
-    backgroundColor: C.branco,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    ...SOMBRA_SUAVE,
-  },
-
-  resumoItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-
-  resumoBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: C.verdeClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-
-  resumoBadgeTexto: {
-    color: C.verde,
-    fontSize: 14,
-  },
-
-  resumoNumero: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 26,
-    fontWeight: 'bold',
-  },
-
-  resumoLegenda: {
-    color: C.textoSuave,
-    fontSize: 11,
-    marginTop: 3,
-  },
-
-  resumoLinha: {
-    width: 1,
-    height: 46,
-    backgroundColor: C.linha,
-  },
-
-  secao: {
-    marginTop: 30,
-    paddingHorizontal: 20,
-  },
-
-  etiqueta: {
-    color: C.marrom,
-    fontSize: 9,
-    letterSpacing: 2.2,
-    fontWeight: '700',
-  },
-
-  tituloSecaoTexto: {
-    color: C.texto,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginTop: 6,
-    marginBottom: 16,
-  },
-
-  tituloSecao: {
-    paddingHorizontal: 22,
-    paddingTop: 6,
-    paddingBottom: 22,
-  },
-
-  tituloGrande: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 34,
-    fontWeight: 'bold',
-    marginTop: 6,
-  },
-
-  descricaoTopo: {
-    color: C.textoSuave,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 8,
-  },
-
-  menuCard: {
-    backgroundColor: C.branco,
-    padding: 18,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: C.linha,
-    ...SOMBRA_SUAVE,
-  },
-
-  menuNumeroBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: C.verdeClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  menuNumero: {
-    color: C.verde,
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-
-  menuInfo: {
-    flex: 1,
-    marginLeft: 14,
-  },
-
-  menuTitulo: {
-    color: C.verde,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-
-  menuDescricao: {
-    color: C.textoSuave,
-    fontSize: 12,
-    marginTop: 3,
-  },
-
-  setaCirculo: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: C.fundo,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  seta: {
-    color: C.marrom,
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-
-  dica: {
-    marginHorizontal: 20,
-    marginTop: 22,
-    padding: 24,
-    borderRadius: 22,
-    backgroundColor: C.areia,
-    borderWidth: 1,
-    borderColor: C.areiaEscura,
-  },
-
-  dicaTopo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  dicaIcone: {
-    color: C.marrom,
-    fontSize: 14,
-  },
-
-  dicaTitulo: {
-    color: C.verdeEscuro,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 20,
-    fontWeight: 'bold',
-    lineHeight: 28,
-    marginTop: 10,
-  },
-
-  dicaTexto: {
-    color: C.texto,
-    fontSize: 13,
-    lineHeight: 21,
-    marginTop: 9,
-  },
-
-  // Formulários
-  formulario: {
-    backgroundColor: C.branco,
-    marginHorizontal: 20,
-    padding: 22,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.linha,
-    ...SOMBRA_SUAVE,
-  },
-
-  formEtiqueta: {
-    color: C.marrom,
-    fontSize: 9,
-    letterSpacing: 2.2,
-    fontWeight: '700',
-  },
-
-  formTitulo: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 23,
-    fontWeight: 'bold',
-    marginTop: 6,
-    marginBottom: 6,
-  },
-
-  formDescricao: {
-    color: C.textoSuave,
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 4,
-  },
-
-  label: {
-    color: C.texto,
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 15,
-    marginBottom: 7,
-  },
-
-  input: {
-    backgroundColor: C.fundo,
-    borderWidth: 1,
-    borderColor: C.linha,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    color: C.texto,
-    fontSize: 13,
-  },
-
-  inputGrande: {
-    minHeight: 96,
-  },
-
-  botaoPrincipal: {
-    backgroundColor: C.verde,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-    alignItems: 'center',
-    marginTop: 22,
-    ...SOMBRA_SUAVE,
-  },
-
-  botaoPrincipalTexto: {
-    color: C.branco,
-    fontSize: 13,
-    fontWeight: 'bold',
-    letterSpacing: 0.3,
-  },
-
-  listaTopo: {
-    marginHorizontal: 22,
-    marginTop: 28,
-    marginBottom: 14,
-  },
-
-  listaTopoSemMargem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-
-  listaTitulo: {
-    color: C.texto,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-
-  listaDescricao: {
-    color: C.textoSuave,
-    fontSize: 12,
-    marginTop: 3,
-  },
-
-  vazio: {
-    backgroundColor: C.areia,
-    marginHorizontal: 20,
-    padding: 28,
-    borderRadius: 20,
-    alignItems: 'center',
-  },
-
-  vazioSemMargem: {
-    backgroundColor: C.areia,
-    padding: 26,
-    borderRadius: 20,
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-
-  vazioEmoji: {
-    fontSize: 24,
-    color: C.marrom,
-    marginBottom: 8,
-  },
-
-  vazioTitulo: {
-    color: C.verde,
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-
-  vazioTexto: {
-    color: C.textoSuave,
-    fontSize: 12,
-    lineHeight: 19,
-    textAlign: 'center',
-    marginTop: 7,
-  },
-
-  // Projetos
-  projetoCard: {
-    backgroundColor: C.branco,
-    marginHorizontal: 20,
-    marginBottom: 12,
-    padding: 18,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    borderWidth: 1,
-    borderColor: C.linha,
-    ...SOMBRA_SUAVE,
-  },
-
-  projetoNumero: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: C.verdeClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  projetoNumeroTexto: {
-    color: C.verde,
-    fontSize: 20,
-  },
-
-  projetoInfo: {
-    flex: 1,
-    marginLeft: 14,
-  },
-
-  projetoCabecalhoCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-
-  projetoNome: {
-    color: C.verde,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-
-  ambienteBadge: {
-    backgroundColor: C.areia,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-
-  projetoAmbiente: {
-    color: C.marrom,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-
-  projetoDescricao: {
-    color: C.textoSuave,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 10,
-  },
-
-  verDetalhes: {
-    color: C.marrom,
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 10,
-  },
-
-  acoesLinha: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
-  },
-
-  editarBotao: {
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: C.verdeClaro,
-  },
-
-  editarTexto: {
-    color: C.verde,
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-
-  excluirBotao: {
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: C.erroFundo,
-  },
-
-  excluirTexto: {
-    color: C.erroTexto,
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-
-  cancelarEdicao: {
-    alignItems: 'center',
-    padding: 12,
-    marginTop: 8,
-  },
-
-  cancelarEdicaoTexto: {
-    color: C.marrom,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-
-  // Inspirações
-  buscaContainer: {
-    marginHorizontal: 20,
-  },
-
-  buscaInput: {
-    backgroundColor: C.branco,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.linha,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: C.texto,
-    fontSize: 13,
-    ...SOMBRA_SUAVE,
-  },
-
-  categorias: {
-    marginTop: 16,
-    marginBottom: 22,
-  },
-
-  categoriasConteudo: {
-    paddingHorizontal: 20,
-    gap: 8,
-  },
-
-  categoriaBotao: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 22,
-    backgroundColor: C.areia,
-  },
-
-  categoriaAtiva: {
-    backgroundColor: C.verde,
-  },
-
-  categoriaTexto: {
-    color: C.texto,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  categoriaTextoAtivo: {
-    color: C.branco,
-  },
-
-  inspiracaoCard: {
-    backgroundColor: C.branco,
-    borderRadius: 20,
-    marginBottom: 16,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: C.linha,
-    ...SOMBRA_SUAVE,
-  },
-
-  inspiracaoImagem: {
-    width: '100%',
-    height: 165,
-    backgroundColor: C.areia,
-  },
-
-  inspiracaoCorpo: {
-    padding: 18,
-  },
-
-  inspiracaoFaixa: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  inspiracaoBadge: {
-    backgroundColor: C.verdeClaro,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-
-  inspiracaoNumero: {
-    color: C.cinza,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-
-  inspiracaoCategoria: {
-    color: C.verde,
-    fontSize: 9,
-    letterSpacing: 1.2,
-    fontWeight: '700',
-  },
-
-  inspiracaoTitulo: {
-    color: C.verdeEscuro,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginTop: 12,
-  },
-
-  inspiracaoDescricao: {
-    color: C.textoSuave,
-    fontSize: 13,
-    marginTop: 6,
-    lineHeight: 20,
-  },
-
-  // Plantas
-  plantasConteudo: {
-    paddingHorizontal: 20,
-    paddingBottom: 25,
-  },
-
-  voltar: {
-    marginBottom: 16,
-    alignSelf: 'flex-start',
-    backgroundColor: C.verdeClaro,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-
-  voltarTexto: {
-    color: C.verde,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-
-  plantasTitulo: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginTop: 8,
-    marginBottom: 6,
-  },
-
-  plantasHero: {
-    backgroundColor: C.verde,
-    padding: 24,
-    borderRadius: 22,
-    minHeight: 185,
-    justifyContent: 'center',
-    overflow: 'hidden',
-    marginTop: 18,
-    marginBottom: 28,
-    ...SOMBRA_SUAVE,
-  },
-
-  plantasHeroEmoji: {
-    fontSize: 28,
-    marginBottom: 10,
-  },
-
-  plantasHeroTitulo: {
-    color: C.branco,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 23,
-    fontWeight: 'bold',
-    maxWidth: 280,
-  },
-
-  plantasHeroDescricao: {
-    color: '#E4E9DF',
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 8,
-    maxWidth: 290,
-  },
-
-  plantasSecaoTitulo: {
-    color: C.texto,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-
-  filtro: {
-    backgroundColor: C.verdeClaro,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    marginRight: 8,
-  },
-
-  filtroAtivo: {
-    backgroundColor: C.verde,
-  },
-
-  filtroTexto: {
-    color: C.verde,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  filtroTextoAtivo: {
-    color: C.branco,
-  },
-
-  contador: {
-    backgroundColor: C.verde,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  contadorTexto: {
-    color: C.branco,
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-
-  grade: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-
-  cardPlanta: {
-    width: '48%',
-    backgroundColor: C.branco,
-    borderRadius: 18,
-    marginBottom: 15,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: C.linha,
-    ...SOMBRA_SUAVE,
-  },
-
-  imagemPlanta: {
-    width: '100%',
-    height: 135,
-    backgroundColor: C.verdeClaro,
-  },
-
-  cardConteudo: {
-    padding: 13,
-  },
-
-  plantaCategoria: {
-    color: C.marrom,
-    fontSize: 8,
-    letterSpacing: 1.2,
-    fontWeight: '700',
-  },
-
-  plantaNome: {
-    color: C.verdeEscuro,
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginTop: 4,
-    marginBottom: 8,
-  },
-
-  cuidadoPill: {
-    backgroundColor: C.fundo,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-    marginTop: 4,
-  },
-
-  cuidado: {
-    color: C.textoSuave,
-    fontSize: 10,
-  },
-
-  botaoExcluir: {
-    borderTopWidth: 1,
-    borderTopColor: C.linha,
-    marginTop: 12,
-    paddingTop: 9,
-  },
-
-  botaoExcluirTexto: {
-    color: C.erroTexto,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-
-  formularioPlantas: {
-    backgroundColor: C.verdeClaro,
-    padding: 22,
-    borderRadius: 22,
-    marginTop: 22,
-    borderWidth: 1,
-    borderColor: '#D6DFCC',
-  },
-
-  opcoes: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-
-  opcao: {
-    backgroundColor: C.branco,
-    borderRadius: 20,
-    paddingVertical: 9,
-    paddingHorizontal: 13,
-  },
-
-  opcaoAtiva: {
-    backgroundColor: C.verde,
-  },
-
-  opcaoTexto: {
-    color: C.verde,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-
-  opcaoTextoAtivo: {
-    color: C.branco,
-    fontWeight: 'bold',
-  },
-
-  botaoCriar: {
-    backgroundColor: C.verde,
-    padding: 16,
-    borderRadius: 14,
-    alignItems: 'center',
-    marginTop: 22,
-    ...SOMBRA_SUAVE,
-  },
-
-  botaoCriarTexto: {
-    color: C.branco,
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-
-  ajudaImagem: {
-    color: C.textoSuave,
-    fontSize: 11,
-    marginTop: 7,
-    lineHeight: 16,
-  },
-
-  previaImagem: {
-    width: '100%',
-    height: 160,
-    borderRadius: 14,
-    marginTop: 12,
-    backgroundColor: C.branco,
-  },
-
-  // Perfil
-  perfilTopo: {
-    alignItems: 'center',
-    paddingVertical: 24,
-  },
-
-  perfilAvatarAnel: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 2,
-    borderColor: C.salvia,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  perfilAvatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: C.verde,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  perfilAvatarTexto: {
-    color: C.branco,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 34,
-    fontWeight: 'bold',
-  },
-
-  perfilNome: {
-    color: C.verdeEscuro,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 25,
-    fontWeight: 'bold',
-    marginTop: 12,
-  },
-
-  perfilEmail: {
-    color: C.marrom,
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-
-  perfilTag: {
-    backgroundColor: C.verdeClaro,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginTop: 10,
-  },
-
-  perfilTagTexto: {
-    color: C.verde,
-    fontSize: 9,
-    letterSpacing: 1.5,
-    fontWeight: '700',
-  },
-
-  perfilCard: {
-    backgroundColor: C.branco,
-    marginHorizontal: 20,
-    padding: 22,
-    borderRadius: 20,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: C.linha,
-    ...SOMBRA_SUAVE,
-  },
-
-  perfilTitulo: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginTop: 8,
-  },
-
-  perfilTexto: {
-    color: C.textoSuave,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 9,
-  },
-
-  perfilEstatistica: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: C.linha,
-    marginTop: 18,
-    paddingTop: 16,
-  },
-
-  perfilNumero: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 27,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-
-  perfilLegenda: {
-    color: C.textoSuave,
-    fontSize: 11,
-    marginTop: 3,
-  },
-
-  perfilLink: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: C.linha,
-  },
-
-  perfilLinkTexto: {
-    color: C.texto,
-    fontSize: 14,
-    fontWeight: '500',
-  },
-
-  botaoExcluirPerfil: {
-    backgroundColor: C.erroFundo,
-    padding: 16,
-    borderRadius: 14,
-    alignItems: 'center',
-    marginTop: 6,
-  },
-
-  botaoExcluirPerfilTexto: {
-    color: C.erroTexto,
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-
-  // Rodapé e Menu Inferior
-  rodape: {
-    alignItems: 'center',
-    paddingTop: 34,
-    paddingBottom: 32,
-  },
-
-  rodapeLinha: {
-    width: 40,
-    height: 2,
-    backgroundColor: C.areiaEscura,
-    borderRadius: 2,
-    marginBottom: 18,
-  },
-
-  rodapeLogo: {
-    color: C.verde,
-    fontFamily: FONTE_SERIFA,
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
-
-  rodapeTexto: {
-    color: C.textoSuave,
-    fontSize: 12,
-    marginTop: 4,
-  },
-
-  rodapeFinal: {
-    color: C.marrom,
-    fontSize: 8,
-    letterSpacing: 2,
-    fontWeight: '700',
-    marginTop: 10,
-  },
-
-  espacoFinal: {
-    height: 30,
-  },
-
-  navWrapper: {
-    backgroundColor: C.branco,
-    borderTopWidth: 1,
-    borderTopColor: C.linha,
-    alignItems: 'center',
-  },
-
-  nav: {
-    width: '100%',
-    maxWidth: 680,
-    minHeight: 68,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingVertical: 6,
-    borderRadius: 14,
-  },
-
-  navItemAtivo: {
-    backgroundColor: C.verdeClaro,
-  },
-
-  navIcone: {
-    color: C.cinza,
-    fontSize: 19,
-  },
-
-  navTexto: {
-    color: C.cinza,
-    fontSize: 10,
-    marginTop: 3,
-  },
-
-  navAtivo: {
-    color: C.verde,
-    fontWeight: 'bold',
-  },
-});
+const createStyles = (C, modoNoturno) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: C.fundo,
+    },
+
+    scrollCentralizado: {
+      width: '100%',
+      maxWidth: 680,
+      alignSelf: 'center',
+      paddingBottom: 16,
+    },
+
+    loadingContainer: {
+      flex: 1,
+      backgroundColor: C.fundo,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    header: {
+      paddingHorizontal: 24,
+      paddingTop: Platform.OS === 'android' ? 38 : 18,
+      paddingBottom: 20,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+
+    headerLegenda: {
+      color: C.marrom,
+      fontSize: 9,
+      letterSpacing: 2.2,
+      fontWeight: '700',
+    },
+
+    logo: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 38,
+      fontWeight: 'bold',
+      letterSpacing: -1,
+    },
+
+    ponto: {
+      color: C.marrom,
+    },
+
+    avatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: C.botaoPrimarioFundo,
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...SOMBRA_SUAVE,
+    },
+
+    avatarTexto: {
+      color: C.botaoPrimarioTexto,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 17,
+      fontWeight: 'bold',
+    },
+
+    // Tela de Login / Cadastro
+    authScroll: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: 20,
+    },
+
+    authHero: {
+      backgroundColor: C.heroFundo,
+      padding: 28,
+      borderRadius: 22,
+      marginBottom: 16,
+      overflow: 'hidden',
+      maxWidth: 500,
+      width: '100%',
+      alignSelf: 'center',
+      ...SOMBRA_SUAVE,
+    },
+
+    authLogo: {
+      color: C.heroTitulo,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 42,
+      fontWeight: 'bold',
+      letterSpacing: -1,
+      marginBottom: 8,
+    },
+
+    authPonto: {
+      color: C.areiaEscura,
+    },
+
+    authSubtitulo: {
+      color: C.heroSubtitulo,
+      fontSize: 13,
+      lineHeight: 20,
+      maxWidth: 320,
+    },
+
+    authCard: {
+      backgroundColor: C.branco,
+      padding: 24,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: C.linha,
+      maxWidth: 500,
+      width: '100%',
+      alignSelf: 'center',
+      ...SOMBRA_SUAVE,
+    },
+
+    authAbas: {
+      flexDirection: 'row',
+      backgroundColor: C.fundoSecundario,
+      borderRadius: 14,
+      padding: 4,
+      marginBottom: 8,
+    },
+
+    authAba: {
+      flex: 1,
+      paddingVertical: 11,
+      borderRadius: 11,
+      alignItems: 'center',
+    },
+
+    authAbaAtiva: {
+      backgroundColor: C.botaoPrimarioFundo,
+    },
+
+    authAbaTexto: {
+      color: C.textoSuave,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+
+    authAbaTextoAtivo: {
+      color: C.botaoPrimarioTexto,
+      fontWeight: 'bold',
+    },
+
+    authErroBox: {
+      backgroundColor: C.erroFundo,
+      padding: 12,
+      borderRadius: 12,
+      marginTop: 8,
+    },
+
+    authErroTexto: {
+      color: C.erroTexto,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+
+    labelLinha: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 15,
+      marginBottom: 7,
+    },
+
+    mostrarSenhaTexto: {
+      color: C.marrom,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+
+    authTrocaLink: {
+      marginTop: 18,
+      alignItems: 'center',
+    },
+
+    authTrocaTexto: {
+      color: C.textoSuave,
+      fontSize: 12,
+    },
+
+    authTrocaDestaque: {
+      color: C.verde,
+      fontWeight: 'bold',
+    },
+
+    // Hero e Resumo
+    hero: {
+      backgroundColor: C.heroFundo,
+      marginHorizontal: 20,
+      padding: 28,
+      minHeight: 315,
+      borderRadius: 24,
+      justifyContent: 'center',
+      overflow: 'hidden',
+      ...SOMBRA_SUAVE,
+    },
+
+    heroCirculoDecorativo: {
+      position: 'absolute',
+      width: 210,
+      height: 210,
+      borderRadius: 105,
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      top: -60,
+      right: -40,
+    },
+
+    heroEtiqueta: {
+      color: C.heroEtiqueta,
+      fontSize: 9,
+      letterSpacing: 2.2,
+      fontWeight: '700',
+      marginBottom: 16,
+    },
+
+    heroTitulo: {
+      color: C.heroTitulo,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 32,
+      lineHeight: 40,
+      fontWeight: '600',
+      maxWidth: 340,
+    },
+
+    heroDescricao: {
+      color: C.heroSubtitulo,
+      fontSize: 13,
+      lineHeight: 21,
+      marginTop: 14,
+      maxWidth: 330,
+    },
+
+    heroBotao: {
+      backgroundColor: C.heroBotaoFundo,
+      paddingVertical: 14,
+      paddingHorizontal: 22,
+      borderRadius: 14,
+      alignSelf: 'flex-start',
+      marginTop: 24,
+    },
+
+    heroBotaoTexto: {
+      color: C.heroBotaoTexto,
+      fontSize: 13,
+      fontWeight: 'bold',
+    },
+
+    heroDecoracao: {
+      position: 'absolute',
+      color: '#FFFFFF',
+      opacity: 0.07,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 82,
+      right: 12,
+      bottom: 2,
+      fontWeight: 'bold',
+    },
+
+    resumo: {
+      marginHorizontal: 20,
+      marginTop: 18,
+      paddingVertical: 20,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: C.linha,
+      backgroundColor: C.branco,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-around',
+      ...SOMBRA_SUAVE,
+    },
+
+    resumoItem: {
+      alignItems: 'center',
+      flex: 1,
+    },
+
+    resumoBadge: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: C.verdeClaro,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+    },
+
+    resumoBadgeTexto: {
+      color: C.verde,
+      fontSize: 14,
+    },
+
+    resumoNumero: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 26,
+      fontWeight: 'bold',
+    },
+
+    resumoLegenda: {
+      color: C.textoSuave,
+      fontSize: 11,
+      marginTop: 3,
+    },
+
+    resumoLinha: {
+      width: 1,
+      height: 46,
+      backgroundColor: C.linha,
+    },
+
+    secao: {
+      marginTop: 30,
+      paddingHorizontal: 20,
+    },
+
+    etiqueta: {
+      color: C.marrom,
+      fontSize: 9,
+      letterSpacing: 2.2,
+      fontWeight: '700',
+    },
+
+    tituloSecaoTexto: {
+      color: C.texto,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 24,
+      fontWeight: 'bold',
+      marginTop: 6,
+      marginBottom: 16,
+    },
+
+    tituloSecao: {
+      paddingHorizontal: 22,
+      paddingTop: 6,
+      paddingBottom: 22,
+    },
+
+    tituloGrande: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 34,
+      fontWeight: 'bold',
+      marginTop: 6,
+    },
+
+    descricaoTopo: {
+      color: C.textoSuave,
+      fontSize: 13,
+      lineHeight: 20,
+      marginTop: 8,
+    },
+
+    menuCard: {
+      backgroundColor: C.branco,
+      padding: 18,
+      borderRadius: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: C.linha,
+      ...SOMBRA_SUAVE,
+    },
+
+    menuNumeroBadge: {
+      width: 42,
+      height: 42,
+      borderRadius: 14,
+      backgroundColor: C.verdeClaro,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    menuNumero: {
+      color: C.verde,
+      fontSize: 13,
+      fontWeight: 'bold',
+    },
+
+    menuInfo: {
+      flex: 1,
+      marginLeft: 14,
+    },
+
+    menuTitulo: {
+      color: C.verde,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+
+    menuDescricao: {
+      color: C.textoSuave,
+      fontSize: 12,
+      marginTop: 3,
+    },
+
+    setaCirculo: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: C.fundo,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    seta: {
+      color: C.marrom,
+      fontSize: 17,
+      fontWeight: 'bold',
+    },
+
+    dica: {
+      marginHorizontal: 20,
+      marginTop: 22,
+      padding: 24,
+      borderRadius: 22,
+      backgroundColor: C.areia,
+      borderWidth: 1,
+      borderColor: C.areiaEscura,
+    },
+
+    dicaTopo: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+
+    dicaIcone: {
+      color: C.marrom,
+      fontSize: 14,
+    },
+
+    dicaTitulo: {
+      color: C.dicaTitulo,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 20,
+      fontWeight: 'bold',
+      lineHeight: 28,
+      marginTop: 10,
+    },
+
+    dicaTexto: {
+      color: C.texto,
+      fontSize: 13,
+      lineHeight: 21,
+      marginTop: 9,
+    },
+
+    // Formulários
+    formulario: {
+      backgroundColor: C.branco,
+      marginHorizontal: 20,
+      padding: 22,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: C.linha,
+      ...SOMBRA_SUAVE,
+    },
+
+    formEtiqueta: {
+      color: C.marrom,
+      fontSize: 9,
+      letterSpacing: 2.2,
+      fontWeight: '700',
+    },
+
+    formTitulo: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 23,
+      fontWeight: 'bold',
+      marginTop: 6,
+      marginBottom: 6,
+    },
+
+    formDescricao: {
+      color: C.textoSuave,
+      fontSize: 12,
+      lineHeight: 19,
+      marginTop: 4,
+    },
+
+    label: {
+      color: C.texto,
+      fontSize: 12,
+      fontWeight: '700',
+      marginTop: 15,
+      marginBottom: 7,
+    },
+
+    input: {
+      backgroundColor: C.fundo,
+      borderWidth: 1,
+      borderColor: C.linha,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      color: C.texto,
+      fontSize: 13,
+    },
+
+    inputGrande: {
+      minHeight: 96,
+    },
+
+    projetoPaletaBox: {
+      marginTop: 16,
+      padding: 13,
+      borderRadius: 12,
+      backgroundColor: C.fundo,
+      borderWidth: 1,
+      borderColor: C.linha,
+    },
+
+    projetoPaletaCabecalho: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      marginBottom: 10,
+      gap: 6,
+    },
+
+    projetoPaletaTitulo: {
+      color: C.verde,
+      fontSize: 12,
+      fontWeight: 'bold',
+      marginBottom: 7,
+    },
+
+    projetoPaletaNumero: {
+      color: C.marrom,
+      fontSize: 10,
+      fontWeight: 'bold',
+      letterSpacing: 1,
+    },
+
+    projetoPaletaLinha: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+    },
+
+    projetoPaletaItem: {
+      width: '22%',
+      minWidth: 62,
+      flexGrow: 1,
+    },
+
+    projetoPaletaAmostra: {
+      height: 38,
+      borderRadius: 7,
+      borderWidth: 1,
+      borderColor: 'rgba(128,128,128,0.2)',
+      marginBottom: 5,
+    },
+
+    projetoPaletaNome: {
+      color: C.texto,
+      fontSize: 9,
+      fontWeight: '600',
+    },
+
+    projetoPaletaHex: {
+      color: C.cinza,
+      fontSize: 8,
+      marginTop: 2,
+    },
+
+    projetoPaletaSalva: {
+      marginTop: 12,
+      padding: 10,
+      borderRadius: 10,
+      backgroundColor: C.fundo,
+    },
+
+    projetoInspiracao: {
+      color: C.marrom,
+      fontSize: 11,
+      marginTop: 8,
+      fontStyle: 'italic',
+    },
+
+    botaoPrincipal: {
+      backgroundColor: C.botaoPrimarioFundo,
+      paddingVertical: 15,
+      paddingHorizontal: 18,
+      borderRadius: 14,
+      alignItems: 'center',
+      marginTop: 22,
+      ...SOMBRA_SUAVE,
+    },
+
+    botaoPrincipalTexto: {
+      color: C.botaoPrimarioTexto,
+      fontSize: 13,
+      fontWeight: 'bold',
+      letterSpacing: 0.3,
+    },
+
+    listaTopo: {
+      marginHorizontal: 22,
+      marginTop: 28,
+      marginBottom: 14,
+    },
+
+    listaTopoSemMargem: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+
+    listaTitulo: {
+      color: C.texto,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 20,
+      fontWeight: 'bold',
+    },
+
+    listaDescricao: {
+      color: C.textoSuave,
+      fontSize: 12,
+      marginTop: 3,
+    },
+
+    vazio: {
+      backgroundColor: C.areia,
+      marginHorizontal: 20,
+      padding: 28,
+      borderRadius: 20,
+      alignItems: 'center',
+    },
+
+    vazioSemMargem: {
+      backgroundColor: C.areia,
+      padding: 26,
+      borderRadius: 20,
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+
+    vazioEmoji: {
+      fontSize: 24,
+      color: C.marrom,
+      marginBottom: 8,
+    },
+
+    vazioTitulo: {
+      color: C.verde,
+      fontSize: 16,
+      fontWeight: 'bold',
+      textAlign: 'center',
+    },
+
+    vazioTexto: {
+      color: C.textoSuave,
+      fontSize: 12,
+      lineHeight: 19,
+      textAlign: 'center',
+      marginTop: 7,
+    },
+
+    // Projetos
+    projetoCard: {
+      backgroundColor: C.branco,
+      marginHorizontal: 20,
+      marginBottom: 12,
+      padding: 18,
+      borderRadius: 18,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      borderWidth: 1,
+      borderColor: C.linha,
+      ...SOMBRA_SUAVE,
+    },
+
+    projetoNumero: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: C.verdeClaro,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    projetoNumeroTexto: {
+      color: C.verde,
+      fontSize: 20,
+    },
+
+    projetoInfo: {
+      flex: 1,
+      marginLeft: 14,
+    },
+
+    projetoCabecalhoCard: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 6,
+    },
+
+    projetoNome: {
+      color: C.verde,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+
+    ambienteBadge: {
+      backgroundColor: C.areia,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 10,
+    },
+
+    projetoAmbiente: {
+      color: C.marrom,
+      fontSize: 11,
+      fontWeight: '700',
+    },
+
+    projetoDescricao: {
+      color: C.textoSuave,
+      fontSize: 13,
+      lineHeight: 19,
+      marginTop: 10,
+    },
+
+    verDetalhes: {
+      color: C.marrom,
+      fontSize: 11,
+      fontWeight: '600',
+      marginTop: 10,
+    },
+
+    acoesLinha: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 14,
+    },
+
+    editarBotao: {
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: 10,
+      backgroundColor: C.verdeClaro,
+    },
+
+    editarTexto: {
+      color: C.verde,
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+
+    excluirBotao: {
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: 10,
+      backgroundColor: C.erroFundo,
+    },
+
+    excluirTexto: {
+      color: C.erroTexto,
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+
+    cancelarEdicao: {
+      alignItems: 'center',
+      padding: 12,
+      marginTop: 8,
+    },
+
+    cancelarEdicaoTexto: {
+      color: C.marrom,
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+
+    // Inspirações
+    buscaContainer: {
+      marginHorizontal: 20,
+    },
+
+    buscaInput: {
+      backgroundColor: C.branco,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: C.linha,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      color: C.texto,
+      fontSize: 13,
+      ...SOMBRA_SUAVE,
+    },
+
+    categorias: {
+      marginTop: 16,
+      marginBottom: 22,
+    },
+
+    categoriasConteudo: {
+      paddingHorizontal: 20,
+      gap: 8,
+    },
+
+    categoriaBotao: {
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      borderRadius: 22,
+      backgroundColor: C.areia,
+    },
+
+    categoriaAtiva: {
+      backgroundColor: C.botaoPrimarioFundo,
+    },
+
+    categoriaTexto: {
+      color: C.texto,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+
+    categoriaTextoAtivo: {
+      color: C.botaoPrimarioTexto,
+    },
+
+    inspiracaoCard: {
+      backgroundColor: C.branco,
+      padding: 10,
+      borderRadius: 20,
+      marginBottom: 19,
+      borderWidth: 1,
+      borderColor: C.linha,
+      overflow: 'hidden',
+      ...SOMBRA_SUAVE,
+    },
+
+    inspiracaoImagemContainer: {
+      position: 'relative',
+      marginBottom: 13,
+    },
+
+    inspiracaoImagem: {
+      width: '100%',
+      height: 205,
+      borderRadius: 14,
+      backgroundColor: C.verdeClaro,
+    },
+
+    inspiracaoSeloImagem: {
+      position: 'absolute',
+      top: 12,
+      left: 12,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      borderRadius: 20,
+      backgroundColor: 'rgba(38, 56, 42, 0.92)',
+    },
+
+    inspiracaoSeloTexto: {
+      color: '#FFFFFF',
+      fontSize: 9,
+      fontWeight: 'bold',
+      letterSpacing: 1,
+    },
+
+    inspiracaoNumeroImagem: {
+      position: 'absolute',
+      right: 12,
+      bottom: 12,
+      width: 35,
+      height: 35,
+      borderRadius: 18,
+      backgroundColor: modoNoturno
+        ? 'rgba(26, 32, 28, 0.92)'
+        : 'rgba(255, 255, 255, 0.92)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    inspiracaoNumeroImagemTexto: {
+      color: C.verdeEscuro,
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+
+    inspiracaoToque: {
+      color: C.marrom,
+      fontSize: 11,
+      fontWeight: '600',
+      marginTop: 12,
+    },
+
+    inspiracaoDetalhes: {
+      marginTop: 15,
+      padding: 16,
+      borderRadius: 15,
+      backgroundColor: C.detalhesFundo,
+      borderWidth: 1,
+      borderColor: C.detalhesBorda,
+    },
+
+    inspiracaoDetalhesTexto: {
+      color: C.texto,
+      fontSize: 13,
+      lineHeight: 20,
+      marginBottom: 2,
+    },
+
+    inspiracaoSecaoTitulo: {
+      color: C.verde,
+      fontSize: 11,
+      fontWeight: 'bold',
+      letterSpacing: 0.5,
+      marginTop: 13,
+      marginBottom: 8,
+    },
+
+    inspiracaoPaleta: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: 12,
+    },
+
+    inspiracaoCorItem: {
+      width: '23%',
+      minWidth: 66,
+    },
+
+    inspiracaoAmostra: {
+      height: 58,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: C.linha,
+      marginBottom: 5,
+    },
+
+    inspiracaoCorNome: {
+      color: C.texto,
+      fontSize: 10,
+      fontWeight: '700',
+    },
+
+    inspiracaoCorHex: {
+      color: C.cinza,
+      fontSize: 9,
+      marginTop: 3,
+    },
+
+    inspiracaoBlocoIdeia: {
+      marginTop: 3,
+      paddingTop: 2,
+    },
+
+    inspiracaoResumo: {
+      color: C.texto,
+      fontSize: 12,
+      lineHeight: 19,
+    },
+
+    inspiracaoNota: {
+      color: C.marrom,
+      fontSize: 11,
+      lineHeight: 18,
+      marginTop: 12,
+      fontStyle: 'italic',
+    },
+
+    inspiracaoUsarBotao: {
+      backgroundColor: C.botaoPrimarioFundo,
+      paddingVertical: 13,
+      paddingHorizontal: 15,
+      borderRadius: 9,
+      marginTop: 14,
+      alignItems: 'center',
+    },
+
+    inspiracaoUsarTexto: {
+      color: C.botaoPrimarioTexto,
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+
+    inspiracaoFaixa: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+
+    inspiracaoCategoria: {
+      color: C.verde,
+      fontSize: 9,
+      letterSpacing: 1.2,
+      fontWeight: '700',
+    },
+
+    inspiracaoTitulo: {
+      color: C.verdeEscuro,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 20,
+      fontWeight: 'bold',
+      marginTop: 12,
+    },
+
+    inspiracaoDescricao: {
+      color: C.textoSuave,
+      fontSize: 13,
+      marginTop: 6,
+      lineHeight: 20,
+    },
+
+    // Plantas
+    plantasConteudo: {
+      paddingHorizontal: 20,
+      paddingBottom: 25,
+    },
+
+    voltar: {
+      marginBottom: 16,
+      alignSelf: 'flex-start',
+      backgroundColor: C.verdeClaro,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+    },
+
+    voltarTexto: {
+      color: C.verde,
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+
+    plantasTitulo: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 32,
+      fontWeight: 'bold',
+      marginTop: 8,
+      marginBottom: 6,
+    },
+
+    plantasHero: {
+      backgroundColor: C.heroFundo,
+      padding: 24,
+      borderRadius: 22,
+      minHeight: 185,
+      justifyContent: 'center',
+      overflow: 'hidden',
+      marginTop: 18,
+      marginBottom: 28,
+      ...SOMBRA_SUAVE,
+    },
+
+    plantasHeroEmoji: {
+      fontSize: 28,
+      marginBottom: 10,
+    },
+
+    plantasHeroTitulo: {
+      color: C.heroTitulo,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 23,
+      fontWeight: 'bold',
+      maxWidth: 280,
+    },
+
+    plantasHeroDescricao: {
+      color: C.heroSubtitulo,
+      fontSize: 12,
+      lineHeight: 19,
+      marginTop: 8,
+      maxWidth: 290,
+    },
+
+    plantasSecaoTitulo: {
+      color: C.texto,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 20,
+      fontWeight: 'bold',
+      marginBottom: 12,
+    },
+
+    filtro: {
+      backgroundColor: C.verdeClaro,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 22,
+      marginRight: 8,
+    },
+
+    filtroAtivo: {
+      backgroundColor: C.botaoPrimarioFundo,
+    },
+
+    filtroTexto: {
+      color: C.verde,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+
+    filtroTextoAtivo: {
+      color: C.botaoPrimarioTexto,
+    },
+
+    contador: {
+      backgroundColor: C.botaoPrimarioFundo,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    contadorTexto: {
+      color: C.botaoPrimarioTexto,
+      fontWeight: 'bold',
+      fontSize: 13,
+    },
+
+    grade: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
+
+    cardPlanta: {
+      width: '48%',
+      backgroundColor: C.branco,
+      borderRadius: 18,
+      marginBottom: 15,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: C.linha,
+      ...SOMBRA_SUAVE,
+    },
+
+    imagemPlanta: {
+      width: '100%',
+      height: 135,
+      backgroundColor: C.verdeClaro,
+    },
+
+    cardConteudo: {
+      padding: 13,
+    },
+
+    plantaCategoria: {
+      color: C.marrom,
+      fontSize: 8,
+      letterSpacing: 1.2,
+      fontWeight: '700',
+    },
+
+    plantaNome: {
+      color: C.verdeEscuro,
+      fontSize: 15,
+      fontWeight: 'bold',
+      marginTop: 4,
+      marginBottom: 8,
+    },
+
+    cuidadoPill: {
+      backgroundColor: C.fundo,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      borderRadius: 8,
+      marginTop: 4,
+    },
+
+    cuidado: {
+      color: C.textoSuave,
+      fontSize: 10,
+    },
+
+    botaoExcluir: {
+      borderTopWidth: 1,
+      borderTopColor: C.linha,
+      marginTop: 12,
+      paddingTop: 9,
+    },
+
+    botaoExcluirTexto: {
+      color: C.erroTexto,
+      fontSize: 10,
+      fontWeight: '700',
+    },
+
+    formularioPlantas: {
+      backgroundColor: C.formularioPlantasFundo,
+      padding: 22,
+      borderRadius: 22,
+      marginTop: 22,
+      borderWidth: 1,
+      borderColor: C.formularioPlantasBorda,
+    },
+
+    opcoes: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+
+    opcao: {
+      backgroundColor: C.branco,
+      borderRadius: 20,
+      paddingVertical: 9,
+      paddingHorizontal: 13,
+    },
+
+    opcaoAtiva: {
+      backgroundColor: C.botaoPrimarioFundo,
+    },
+
+    opcaoTexto: {
+      color: C.verde,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+
+    opcaoTextoAtivo: {
+      color: C.botaoPrimarioTexto,
+      fontWeight: 'bold',
+    },
+
+    botaoCriar: {
+      backgroundColor: C.botaoPrimarioFundo,
+      padding: 16,
+      borderRadius: 14,
+      alignItems: 'center',
+      marginTop: 22,
+      ...SOMBRA_SUAVE,
+    },
+
+    botaoCriarTexto: {
+      color: C.botaoPrimarioTexto,
+      fontSize: 13,
+      fontWeight: 'bold',
+    },
+
+    ajudaImagem: {
+      color: C.textoSuave,
+      fontSize: 11,
+      marginTop: 7,
+      lineHeight: 16,
+    },
+
+    previaImagem: {
+      width: '100%',
+      height: 160,
+      borderRadius: 14,
+      marginTop: 12,
+      backgroundColor: C.branco,
+    },
+
+    // Perfil & Modo Noturno
+    perfilTopo: {
+      alignItems: 'center',
+      paddingVertical: 24,
+    },
+
+    perfilAvatarAnel: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      borderWidth: 2,
+      borderColor: C.salvia,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    perfilAvatar: {
+      width: 84,
+      height: 84,
+      borderRadius: 42,
+      backgroundColor: C.botaoPrimarioFundo,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    perfilAvatarTexto: {
+      color: C.botaoPrimarioTexto,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 34,
+      fontWeight: 'bold',
+    },
+
+    perfilNome: {
+      color: C.verdeEscuro,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 25,
+      fontWeight: 'bold',
+      marginTop: 12,
+    },
+
+    perfilEmail: {
+      color: C.marrom,
+      fontSize: 12,
+      fontWeight: '600',
+      marginTop: 4,
+    },
+
+    perfilTag: {
+      backgroundColor: C.verdeClaro,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      borderRadius: 20,
+      marginTop: 10,
+    },
+
+    perfilTagTexto: {
+      color: C.verde,
+      fontSize: 9,
+      letterSpacing: 1.5,
+      fontWeight: '700',
+    },
+
+    perfilCard: {
+      backgroundColor: C.branco,
+      marginHorizontal: 20,
+      padding: 22,
+      borderRadius: 20,
+      marginBottom: 14,
+      borderWidth: 1,
+      borderColor: C.linha,
+      ...SOMBRA_SUAVE,
+    },
+
+    temaLinha: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 10,
+      gap: 12,
+    },
+
+    temaInfo: {
+      flex: 1,
+    },
+
+    temaTitulo: {
+      color: C.verdeEscuro,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 18,
+      fontWeight: 'bold',
+    },
+
+    temaDescricao: {
+      color: C.textoSuave,
+      fontSize: 12,
+      lineHeight: 18,
+      marginTop: 4,
+    },
+
+    perfilTitulo: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 20,
+      fontWeight: 'bold',
+      marginTop: 8,
+    },
+
+    perfilTexto: {
+      color: C.textoSuave,
+      fontSize: 13,
+      lineHeight: 20,
+      marginTop: 9,
+    },
+
+    perfilEstatistica: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      alignItems: 'center',
+      borderTopWidth: 1,
+      borderTopColor: C.linha,
+      marginTop: 18,
+      paddingTop: 16,
+    },
+
+    perfilNumero: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 27,
+      fontWeight: 'bold',
+      textAlign: 'center',
+    },
+
+    perfilLegenda: {
+      color: C.textoSuave,
+      fontSize: 11,
+      marginTop: 3,
+    },
+
+    perfilLink: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: C.linha,
+    },
+
+    perfilLinkTexto: {
+      color: C.texto,
+      fontSize: 14,
+      fontWeight: '500',
+    },
+
+    botaoExcluirPerfil: {
+      backgroundColor: C.erroFundo,
+      padding: 16,
+      borderRadius: 14,
+      alignItems: 'center',
+      marginTop: 6,
+    },
+
+    botaoExcluirPerfilTexto: {
+      color: C.erroTexto,
+      fontSize: 13,
+      fontWeight: 'bold',
+    },
+
+    // Rodapé e Menu Inferior
+    rodape: {
+      alignItems: 'center',
+      paddingTop: 34,
+      paddingBottom: 32,
+    },
+
+    rodapeLinha: {
+      width: 40,
+      height: 2,
+      backgroundColor: C.areiaEscura,
+      borderRadius: 2,
+      marginBottom: 18,
+    },
+
+    rodapeLogo: {
+      color: C.verde,
+      fontFamily: FONTE_SERIFA,
+      fontSize: 28,
+      fontWeight: 'bold',
+    },
+
+    rodapeTexto: {
+      color: C.textoSuave,
+      fontSize: 12,
+      marginTop: 4,
+    },
+
+    rodapeFinal: {
+      color: C.marrom,
+      fontSize: 8,
+      letterSpacing: 2,
+      fontWeight: '700',
+      marginTop: 10,
+    },
+
+    espacoFinal: {
+      height: 30,
+    },
+
+    navWrapper: {
+      backgroundColor: C.branco,
+      borderTopWidth: 1,
+      borderTopColor: C.linha,
+      alignItems: 'center',
+    },
+
+    nav: {
+      width: '100%',
+      maxWidth: 680,
+      minHeight: 68,
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      alignItems: 'center',
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+    },
+
+    navItem: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      flex: 1,
+      paddingVertical: 6,
+      borderRadius: 14,
+    },
+
+    navItemAtivo: {
+      backgroundColor: C.verdeClaro,
+    },
+
+    navIcone: {
+      color: C.cinza,
+      fontSize: 19,
+    },
+
+    navTexto: {
+      color: C.cinza,
+      fontSize: 10,
+      marginTop: 3,
+    },
+
+    navAtivo: {
+      color: C.verde,
+      fontWeight: 'bold',
+    },
+  });
