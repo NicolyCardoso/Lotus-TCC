@@ -25,24 +25,49 @@ import {
 } from './storage';
 
 // ------------------------------------------
-// CORES DO APLICATIVO
+// PALETA E TIPOGRAFIA DO APLICATIVO
 // ------------------------------------------
 
 const C = {
-  fundo: '#F5F3EC',
+  fundo: '#F6F4EE',
+  fundoSecundario: '#EFECE3',
   branco: '#FFFFFF',
-  verde: '#405B46',
-  verdeEscuro: '#304735',
+  verde: '#3A5340',
+  verdeEscuro: '#273A2C',
+  verdeMedio: '#55725B',
   salvia: '#84977D',
-  verdeClaro: '#E5EBDD',
-  areia: '#EDE5D8',
-  marrom: '#98765A',
-  texto: '#33382F',
-  cinza: '#85877E',
-  linha: '#E6E4DA',
-  erroFundo: '#F5E9E5',
-  erroTexto: '#A45C4E',
+  verdeClaro: '#E7EDE0',
+  areia: '#ECE3D5',
+  areiaEscura: '#DFD2BE',
+  marrom: '#9A7556',
+  texto: '#2C3128',
+  textoSuave: '#676B61',
+  cinza: '#8E9187',
+  linha: '#E4E1D6',
+  erroFundo: '#F8EAE6',
+  erroTexto: '#A44E40',
 };
+
+const FONTE_SERIFA = Platform.select({
+  ios: 'Georgia',
+  android: 'serif',
+  default: 'Georgia, serif',
+});
+
+const SOMBRA_SUAVE = Platform.select({
+  ios: {
+    shadowColor: '#273A2C',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+  },
+  android: {
+    elevation: 3,
+  },
+  default: {
+    boxShadow: '0 8px 24px rgba(39, 58, 44, 0.06)',
+  },
+});
 
 // ------------------------------------------
 // CONTEÚDOS INICIAIS
@@ -52,26 +77,34 @@ const inspiracoes = [
   {
     titulo: 'Natural e acolhedor',
     categoria: 'Interiores',
-    descricao: 'Madeira, fibras naturais e tons terrosos.',
+    descricao: 'Madeira clara, linho cru, fibras naturais e tons terrosos em harmonia.',
     simbolo: '01',
+    tag: 'Texturas orgânicas',
+    imagem: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=700',
   },
   {
     titulo: 'Jardins pequenos',
     categoria: 'Paisagismo',
-    descricao: 'Ideias para aproveitar cada cantinho.',
+    descricao: 'Soluções verticais e vasos em diferentes alturas para varandas compactas.',
     simbolo: '02',
+    tag: 'Otimização verde',
+    imagem: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=700',
   },
   {
     titulo: 'Minimalismo orgânico',
     categoria: 'Interiores',
-    descricao: 'Formas simples e materiais naturais.',
+    descricao: 'Formas curvas, iluminação difusa e poucos elementos bem escolhidos.',
     simbolo: '03',
+    tag: 'Calma visual',
+    imagem: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700',
   },
   {
     titulo: 'Verde dentro de casa',
     categoria: 'Plantas',
-    descricao: 'Como trazer a natureza para perto.',
+    descricao: 'Como criar pontos focais botânicos em salas, escritórios e quartos.',
     simbolo: '04',
+    tag: 'Urban jungle',
+    imagem: 'https://images.unsplash.com/photo-1545241047-6083a3684587?w=700',
   },
 ];
 
@@ -81,7 +114,7 @@ const plantasIniciais = [
     nome: 'Costela-de-adão',
     categoria: 'Internas',
     luz: 'Luz indireta',
-    agua: '1 a 2 vezes por semana',
+    agua: '1 a 2x por semana',
     imagem: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600',
   },
   {
@@ -89,14 +122,14 @@ const plantasIniciais = [
     nome: 'Jiboia',
     categoria: 'Fáceis de cuidar',
     luz: 'Meia-sombra',
-    agua: 'Quando o solo estiver seco',
+    agua: 'Solo seco ao toque',
     imagem: 'https://images.unsplash.com/photo-1614594895304-fe7116ac3b47?w=600',
   },
   {
     id: '3',
     nome: 'Espada-de-são-jorge',
     categoria: 'Fáceis de cuidar',
-    luz: 'Sol ou meia-sombra',
+    luz: 'Sol ou sombra',
     agua: 'Pouca água',
     imagem: 'https://images.unsplash.com/photo-1593482892290-f54927ae2b3d?w=600',
   },
@@ -105,7 +138,7 @@ const plantasIniciais = [
     nome: 'Lírio-da-paz',
     categoria: 'Internas',
     luz: 'Luz indireta',
-    agua: 'Manter o solo úmido',
+    agua: 'Solo levemente úmido',
     imagem: 'https://images.unsplash.com/photo-1593691509543-c55fb32e5cee?w=600',
   },
 ];
@@ -148,6 +181,7 @@ export default function App() {
   const [emailAuth, setEmailAuth] = useState('');
   const [senhaAuth, setSenhaAuth] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erroAuth, setErroAuth] = useState('');
 
   // Restaura a sessão e carrega somente os projetos da conta conectada.
@@ -270,6 +304,7 @@ export default function App() {
     setErroAuth('');
     setSenhaAuth('');
     setConfirmarSenha('');
+    setMostrarSenha(false);
   }
 
   async function sairDaConta() {
@@ -509,6 +544,7 @@ export default function App() {
 
   const renderRodape = () => (
     <View style={styles.rodape}>
+      <View style={styles.rodapeLinha} />
       <Text style={styles.rodapeLogo}>
         lotus<Text style={styles.ponto}>.</Text>
       </Text>
@@ -561,6 +597,7 @@ export default function App() {
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.authHero}>
+              <View style={styles.heroCirculoDecorativo} />
               <Text style={styles.heroEtiqueta}>
                 PAISAGISMO & DESIGN DE INTERIORES
               </Text>
@@ -569,8 +606,8 @@ export default function App() {
               </Text>
               <Text style={styles.authSubtitulo}>
                 {ehCadastro
-                  ? 'Crie sua conta para salvar projetos, ideias e suas plantas favoritas.'
-                  : 'Acesse sua conta para continuar planejando seus ambientes.'}
+                  ? 'Crie sua conta para organizar projetos, referências e seu catálogo botânico.'
+                  : 'Entre na sua conta para continuar cultivando seus ambientes.'}
               </Text>
               <Text style={styles.heroDecoracao}>lotus.</Text>
             </View>
@@ -583,6 +620,7 @@ export default function App() {
                     !ehCadastro && styles.authAbaAtiva,
                   ]}
                   onPress={() => alternarModoAuth('login')}
+                  activeOpacity={0.85}
                 >
                   <Text
                     style={[
@@ -600,6 +638,7 @@ export default function App() {
                     ehCadastro && styles.authAbaAtiva,
                   ]}
                   onPress={() => alternarModoAuth('cadastro')}
+                  activeOpacity={0.85}
                 >
                   <Text
                     style={[
@@ -614,7 +653,7 @@ export default function App() {
 
               {!!erroAuth && (
                 <View style={styles.authErroBox}>
-                  <Text style={styles.authErroTexto}>{erroAuth}</Text>
+                  <Text style={styles.authErroTexto}>⚠ {erroAuth}</Text>
                 </View>
               )}
 
@@ -623,7 +662,7 @@ export default function App() {
                   <Text style={styles.label}>Nome completo *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="Seu nome"
+                    placeholder="Como gostaria de ser chamado(a)?"
                     placeholderTextColor={C.cinza}
                     value={nomeCadastro}
                     onChangeText={setNomeCadastro}
@@ -644,7 +683,18 @@ export default function App() {
                 autoCorrect={false}
               />
 
-              <Text style={styles.label}>Senha *</Text>
+              <View style={styles.labelLinha}>
+                <Text style={[styles.label, { marginTop: 0, marginBottom: 0 }]}>
+                  Senha *
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setMostrarSenha((prev) => !prev)}
+                >
+                  <Text style={styles.mostrarSenhaTexto}>
+                    {mostrarSenha ? 'Ocultar' : 'Mostrar'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 style={styles.input}
                 placeholder={
@@ -653,7 +703,7 @@ export default function App() {
                 placeholderTextColor={C.cinza}
                 value={senhaAuth}
                 onChangeText={setSenhaAuth}
-                secureTextEntry
+                secureTextEntry={!mostrarSenha}
               />
 
               {ehCadastro && (
@@ -665,7 +715,7 @@ export default function App() {
                     placeholderTextColor={C.cinza}
                     value={confirmarSenha}
                     onChangeText={setConfirmarSenha}
-                    secureTextEntry
+                    secureTextEntry={!mostrarSenha}
                   />
                 </>
               )}
@@ -677,12 +727,13 @@ export default function App() {
                 ]}
                 onPress={ehCadastro ? cadastrarConta : fazerLogin}
                 disabled={carregandoAuth}
+                activeOpacity={0.9}
               >
                 {carregandoAuth ? (
                   <ActivityIndicator color={C.branco} />
                 ) : (
                   <Text style={styles.botaoPrincipalTexto}>
-                    {ehCadastro ? 'Cadastrar e entrar →' : 'Entrar no Lotus →'}
+                    {ehCadastro ? 'Cadastrar e entrar  →' : 'Entrar no Lotus  →'}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -757,6 +808,7 @@ export default function App() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.scrollCentralizado}
       >
         {/* TELA INICIAL */}
         {tela === 'inicio' && (
@@ -764,8 +816,9 @@ export default function App() {
             {renderCabecalho()}
 
             <View style={styles.hero}>
+              <View style={styles.heroCirculoDecorativo} />
               <Text style={styles.heroEtiqueta}>
-                OLÁ, {usuario.nome?.split(' ')[0]?.toUpperCase() || 'ESPAÇOS COM IDENTIDADE'}
+                OLÁ, {usuario.nome?.split(' ')[0]?.toUpperCase() || 'BEM-VINDO(A)'}
               </Text>
 
               <Text style={styles.heroTitulo}>
@@ -780,29 +833,44 @@ export default function App() {
               <TouchableOpacity
                 style={styles.heroBotao}
                 onPress={() => navegar('projetos')}
+                activeOpacity={0.9}
               >
-                <Text style={styles.heroBotaoTexto}>Meus projetos →</Text>
+                <Text style={styles.heroBotaoTexto}>Meus projetos  →</Text>
               </TouchableOpacity>
 
               <Text style={styles.heroDecoracao}>lotus.</Text>
             </View>
 
             <View style={styles.resumo}>
-              <View style={styles.resumoItem}>
+              <TouchableOpacity
+                style={styles.resumoItem}
+                onPress={() => navegar('projetos')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.resumoBadge}>
+                  <Text style={styles.resumoBadgeTexto}>▤</Text>
+                </View>
                 <Text style={styles.resumoNumero}>
                   {String(projetos.length).padStart(2, '0')}
                 </Text>
                 <Text style={styles.resumoLegenda}>Projetos salvos</Text>
-              </View>
+              </TouchableOpacity>
 
               <View style={styles.resumoLinha} />
 
-              <View style={styles.resumoItem}>
+              <TouchableOpacity
+                style={styles.resumoItem}
+                onPress={() => navegar('plantas')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.resumoBadge}>
+                  <Text style={styles.resumoBadgeTexto}>❧</Text>
+                </View>
                 <Text style={styles.resumoNumero}>
                   {String(plantas.length).padStart(2, '0')}
                 </Text>
                 <Text style={styles.resumoLegenda}>Espécies no catálogo</Text>
-              </View>
+              </TouchableOpacity>
             </View>
 
             <View style={styles.secao}>
@@ -844,13 +912,18 @@ export default function App() {
                     <Text style={styles.menuDescricao}>{item.descricao}</Text>
                   </View>
 
-                  <Text style={styles.seta}>↗</Text>
+                  <View style={styles.setaCirculo}>
+                    <Text style={styles.seta}>↗</Text>
+                  </View>
                 </TouchableOpacity>
               ))}
             </View>
 
             <View style={styles.dica}>
-              <Text style={styles.etiqueta}>NOTA DE PAISAGISMO</Text>
+              <View style={styles.dicaTopo}>
+                <Text style={styles.dicaIcone}>☀</Text>
+                <Text style={styles.etiqueta}>NOTA DE PAISAGISMO</Text>
+              </View>
 
               <Text style={styles.dicaTitulo}>
                 Observe a luz antes de escolher suas plantas.
@@ -918,6 +991,7 @@ export default function App() {
               <TouchableOpacity
                 style={styles.botaoPrincipal}
                 onPress={editandoId ? salvarEdicao : criarProjeto}
+                activeOpacity={0.9}
               >
                 <Text style={styles.botaoPrincipalTexto}>
                   {editandoId ? 'Salvar alterações' : '+ Salvar planejamento'}
@@ -947,6 +1021,7 @@ export default function App() {
 
             {projetos.length === 0 ? (
               <View style={styles.vazio}>
+                <Text style={styles.vazioEmoji}>✦</Text>
                 <Text style={styles.vazioTitulo}>
                   Ainda não há projetos por aqui.
                 </Text>
@@ -971,8 +1046,14 @@ export default function App() {
                   </View>
 
                   <View style={styles.projetoInfo}>
-                    <Text style={styles.projetoNome}>{item.nome}</Text>
-                    <Text style={styles.projetoAmbiente}>{item.ambiente}</Text>
+                    <View style={styles.projetoCabecalhoCard}>
+                      <Text style={styles.projetoNome}>{item.nome}</Text>
+                      <View style={styles.ambienteBadge}>
+                        <Text style={styles.projetoAmbiente}>
+                          {item.ambiente}
+                        </Text>
+                      </View>
+                    </View>
 
                     {projetoSelecionado === item.id ? (
                       <>
@@ -1081,19 +1162,28 @@ export default function App() {
               ) : (
                 filtradas.map((item) => (
                   <View key={item.simbolo} style={styles.inspiracaoCard}>
-                    <View style={styles.inspiracaoFaixa}>
-                      <Text style={styles.inspiracaoNumero}>
-                        {item.simbolo}
-                      </Text>
-                      <Text style={styles.inspiracaoCategoria}>
-                        {item.categoria.toUpperCase()}
+                    <Image
+                      source={{ uri: item.imagem }}
+                      style={styles.inspiracaoImagem}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.inspiracaoCorpo}>
+                      <View style={styles.inspiracaoFaixa}>
+                        <View style={styles.inspiracaoBadge}>
+                          <Text style={styles.inspiracaoCategoria}>
+                            {item.categoria.toUpperCase()}
+                          </Text>
+                        </View>
+                        <Text style={styles.inspiracaoNumero}>
+                          {item.simbolo} · {item.tag}
+                        </Text>
+                      </View>
+
+                      <Text style={styles.inspiracaoTitulo}>{item.titulo}</Text>
+                      <Text style={styles.inspiracaoDescricao}>
+                        {item.descricao}
                       </Text>
                     </View>
-
-                    <Text style={styles.inspiracaoTitulo}>{item.titulo}</Text>
-                    <Text style={styles.inspiracaoDescricao}>
-                      {item.descricao}
-                    </Text>
                   </View>
                 ))
               )}
@@ -1124,6 +1214,7 @@ export default function App() {
               </Text>
 
               <View style={styles.plantasHero}>
+                <View style={styles.heroCirculoDecorativo} />
                 <Text style={styles.plantasHeroEmoji}>🌿</Text>
                 <Text style={styles.plantasHeroTitulo}>
                   Um novo jeito de cultivar vida.
@@ -1213,8 +1304,12 @@ export default function App() {
 
                         <Text style={styles.plantaNome}>{planta.nome}</Text>
 
-                        <Text style={styles.cuidado}>☀ {planta.luz}</Text>
-                        <Text style={styles.cuidado}>💧 {planta.agua}</Text>
+                        <View style={styles.cuidadoPill}>
+                          <Text style={styles.cuidado}>☀ {planta.luz}</Text>
+                        </View>
+                        <View style={styles.cuidadoPill}>
+                          <Text style={styles.cuidado}>💧 {planta.agua}</Text>
+                        </View>
 
                         <TouchableOpacity
                           style={styles.botaoExcluir}
@@ -1316,6 +1411,7 @@ export default function App() {
                 <TouchableOpacity
                   style={styles.botaoCriar}
                   onPress={adicionarPlanta}
+                  activeOpacity={0.9}
                 >
                   <Text style={styles.botaoCriarTexto}>
                     + Adicionar planta
@@ -1334,8 +1430,10 @@ export default function App() {
             {renderCabecalho('SUA CONTA')}
 
             <View style={styles.perfilTopo}>
-              <View style={styles.perfilAvatar}>
-                <Text style={styles.perfilAvatarTexto}>{inicialUsuario}</Text>
+              <View style={styles.perfilAvatarAnel}>
+                <View style={styles.perfilAvatar}>
+                  <Text style={styles.perfilAvatarTexto}>{inicialUsuario}</Text>
+                </View>
               </View>
 
               <Text style={styles.perfilNome}>
@@ -1346,9 +1444,11 @@ export default function App() {
                 <Text style={styles.perfilEmail}>{usuario.email}</Text>
               )}
 
-              <Text style={styles.perfilDescricao}>
-                Paisagismo e design de interiores
-              </Text>
+              <View style={styles.perfilTag}>
+                <Text style={styles.perfilTagTexto}>
+                  PAISAGISMO & INTERIORES
+                </Text>
+              </View>
             </View>
 
             <View style={styles.perfilCard}>
@@ -1376,17 +1476,20 @@ export default function App() {
             </View>
 
             <View style={styles.perfilCard}>
-              <Text style={styles.etiqueta}>NAVEGAÇÃO</Text>
+              <Text style={styles.etiqueta}>NAVEGAÇÃO RÁPIDA</Text>
 
               {[
                 ['inicio', 'Página inicial'],
                 ['projetos', 'Meus projetos'],
                 ['inspiracoes', 'Inspirações'],
                 ['plantas', 'Catálogo de plantas'],
-              ].map(([destino, texto]) => (
+              ].map(([destino, texto], idx, arr) => (
                 <TouchableOpacity
                   key={destino}
-                  style={styles.perfilLink}
+                  style={[
+                    styles.perfilLink,
+                    idx === arr.length - 1 && { borderBottomWidth: 0 },
+                  ]}
                   onPress={() => navegar(destino)}
                 >
                   <Text style={styles.perfilLinkTexto}>{texto}</Text>
@@ -1399,6 +1502,7 @@ export default function App() {
               <TouchableOpacity
                 style={styles.botaoExcluirPerfil}
                 onPress={sairDaConta}
+                activeOpacity={0.85}
               >
                 <Text style={styles.botaoExcluirPerfilTexto}>
                   Sair da conta
@@ -1412,32 +1516,28 @@ export default function App() {
       </ScrollView>
 
       {/* MENU INFERIOR */}
-      <View style={styles.nav}>
-        {paginas.map((pagina) => (
-          <TouchableOpacity
-            key={pagina.id}
-            style={styles.navItem}
-            onPress={() => navegar(pagina.id)}
-          >
-            <Text
-              style={[
-                styles.navIcone,
-                tela === pagina.id && styles.navAtivo,
-              ]}
-            >
-              {pagina.simbolo}
-            </Text>
+      <View style={styles.navWrapper}>
+        <View style={styles.nav}>
+          {paginas.map((pagina) => {
+            const ativo = tela === pagina.id;
+            return (
+              <TouchableOpacity
+                key={pagina.id}
+                style={[styles.navItem, ativo && styles.navItemAtivo]}
+                onPress={() => navegar(pagina.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.navIcone, ativo && styles.navAtivo]}>
+                  {pagina.simbolo}
+                </Text>
 
-            <Text
-              style={[
-                styles.navTexto,
-                tela === pagina.id && styles.navAtivo,
-              ]}
-            >
-              {pagina.nome}
-            </Text>
-          </TouchableOpacity>
-        ))}
+                <Text style={[styles.navTexto, ativo && styles.navAtivo]}>
+                  {pagina.nome}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -1453,6 +1553,13 @@ const styles = StyleSheet.create({
     backgroundColor: C.fundo,
   },
 
+  scrollCentralizado: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+    paddingBottom: 16,
+  },
+
   loadingContainer: {
     flex: 1,
     backgroundColor: C.fundo,
@@ -1461,8 +1568,8 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    paddingHorizontal: 25,
-    paddingTop: Platform.OS === 'android' ? 36 : 17,
+    paddingHorizontal: 24,
+    paddingTop: Platform.OS === 'android' ? 38 : 18,
     paddingBottom: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1472,14 +1579,16 @@ const styles = StyleSheet.create({
   headerLegenda: {
     color: C.marrom,
     fontSize: 9,
-    letterSpacing: 2,
+    letterSpacing: 2.2,
+    fontWeight: '700',
   },
 
   logo: {
     color: C.verde,
+    fontFamily: FONTE_SERIFA,
     fontSize: 38,
     fontWeight: 'bold',
-    letterSpacing: -1.8,
+    letterSpacing: -1,
   },
 
   ponto: {
@@ -1487,18 +1596,18 @@ const styles = StyleSheet.create({
   },
 
   avatar: {
-    width: 43,
-    height: 43,
+    width: 44,
+    height: 44,
     borderRadius: 22,
-    backgroundColor: C.verdeClaro,
-    borderWidth: 1,
-    borderColor: C.salvia,
+    backgroundColor: C.verde,
     alignItems: 'center',
     justifyContent: 'center',
+    ...SOMBRA_SUAVE,
   },
 
   avatarTexto: {
-    color: C.verde,
+    color: C.branco,
+    fontFamily: FONTE_SERIFA,
     fontSize: 17,
     fontWeight: 'bold',
   },
@@ -1512,57 +1621,60 @@ const styles = StyleSheet.create({
 
   authHero: {
     backgroundColor: C.verde,
-    padding: 26,
-    borderRadius: 16,
+    padding: 28,
+    borderRadius: 22,
     marginBottom: 16,
     overflow: 'hidden',
-    maxWidth: 520,
+    maxWidth: 500,
     width: '100%',
     alignSelf: 'center',
+    ...SOMBRA_SUAVE,
   },
 
   authLogo: {
     color: C.branco,
-    fontSize: 40,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 42,
     fontWeight: 'bold',
-    letterSpacing: -1.8,
+    letterSpacing: -1,
     marginBottom: 8,
   },
 
   authPonto: {
-    color: C.areia,
+    color: C.areiaEscura,
   },
 
   authSubtitulo: {
     color: '#E4E9DF',
     fontSize: 13,
     lineHeight: 20,
-    maxWidth: 300,
+    maxWidth: 320,
   },
 
   authCard: {
     backgroundColor: C.branco,
-    padding: 22,
-    borderRadius: 16,
+    padding: 24,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: C.linha,
-    maxWidth: 520,
+    maxWidth: 500,
     width: '100%',
     alignSelf: 'center',
+    ...SOMBRA_SUAVE,
   },
 
   authAbas: {
     flexDirection: 'row',
-    backgroundColor: C.fundo,
-    borderRadius: 12,
+    backgroundColor: C.fundoSecundario,
+    borderRadius: 14,
     padding: 4,
     marginBottom: 8,
   },
 
   authAba: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 9,
+    paddingVertical: 11,
+    borderRadius: 11,
     alignItems: 'center',
   },
 
@@ -1571,7 +1683,7 @@ const styles = StyleSheet.create({
   },
 
   authAbaTexto: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -1584,7 +1696,7 @@ const styles = StyleSheet.create({
   authErroBox: {
     backgroundColor: C.erroFundo,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     marginTop: 8,
   },
 
@@ -1594,13 +1706,27 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
+  labelLinha: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 15,
+    marginBottom: 7,
+  },
+
+  mostrarSenhaTexto: {
+    color: C.marrom,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
   authTrocaLink: {
-    marginTop: 16,
+    marginTop: 18,
     alignItems: 'center',
   },
 
   authTrocaTexto: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 12,
   },
 
@@ -1612,73 +1738,88 @@ const styles = StyleSheet.create({
   // Hero e Resumo
   hero: {
     backgroundColor: C.verde,
-    marginHorizontal: 19,
-    padding: 27,
-    minHeight: 320,
-    borderRadius: 16,
+    marginHorizontal: 20,
+    padding: 28,
+    minHeight: 315,
+    borderRadius: 24,
     justifyContent: 'center',
     overflow: 'hidden',
+    ...SOMBRA_SUAVE,
+  },
+
+  heroCirculoDecorativo: {
+    position: 'absolute',
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    top: -60,
+    right: -40,
   },
 
   heroEtiqueta: {
     color: '#D5DFCE',
     fontSize: 9,
-    letterSpacing: 2,
-    marginBottom: 18,
+    letterSpacing: 2.2,
+    fontWeight: '700',
+    marginBottom: 16,
   },
 
   heroTitulo: {
     color: C.branco,
-    fontSize: 33,
-    lineHeight: 41,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 32,
+    lineHeight: 40,
     fontWeight: '600',
-    maxWidth: 310,
+    maxWidth: 340,
   },
 
   heroDescricao: {
     color: '#E4E9DF',
     fontSize: 13,
     lineHeight: 21,
-    marginTop: 15,
-    maxWidth: 310,
+    marginTop: 14,
+    maxWidth: 330,
   },
 
   heroBotao: {
-    backgroundColor: C.fundo,
+    backgroundColor: C.areia,
     paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingHorizontal: 22,
+    borderRadius: 14,
     alignSelf: 'flex-start',
-    marginTop: 22,
+    marginTop: 24,
   },
 
   heroBotaoTexto: {
-    color: C.verde,
-    fontSize: 12,
+    color: C.verdeEscuro,
+    fontSize: 13,
     fontWeight: 'bold',
   },
 
   heroDecoracao: {
     position: 'absolute',
     color: '#FFFFFF',
-    opacity: 0.08,
-    fontSize: 75,
-    right: 10,
-    bottom: 6,
+    opacity: 0.07,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 82,
+    right: 12,
+    bottom: 2,
     fontWeight: 'bold',
   },
 
   resumo: {
-    marginHorizontal: 19,
+    marginHorizontal: 20,
     marginTop: 18,
     paddingVertical: 20,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: C.linha,
     backgroundColor: C.branco,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
+    ...SOMBRA_SUAVE,
   },
 
   resumoItem: {
@@ -1686,21 +1827,37 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  resumoBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: C.verdeClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+
+  resumoBadgeTexto: {
+    color: C.verde,
+    fontSize: 14,
+  },
+
   resumoNumero: {
     color: C.verde,
-    fontSize: 25,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 26,
     fontWeight: 'bold',
   },
 
   resumoLegenda: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 11,
-    marginTop: 4,
+    marginTop: 3,
   },
 
   resumoLinha: {
     width: 1,
-    height: 36,
+    height: 46,
     backgroundColor: C.linha,
   },
 
@@ -1712,13 +1869,14 @@ const styles = StyleSheet.create({
   etiqueta: {
     color: C.marrom,
     fontSize: 9,
-    letterSpacing: 2,
-    fontWeight: '600',
+    letterSpacing: 2.2,
+    fontWeight: '700',
   },
 
   tituloSecaoTexto: {
     color: C.texto,
-    fontSize: 23,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 24,
     fontWeight: 'bold',
     marginTop: 6,
     marginBottom: 16,
@@ -1732,13 +1890,14 @@ const styles = StyleSheet.create({
 
   tituloGrande: {
     color: C.verde,
-    fontSize: 33,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 34,
     fontWeight: 'bold',
-    marginTop: 7,
+    marginTop: 6,
   },
 
   descricaoTopo: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 13,
     lineHeight: 20,
     marginTop: 8,
@@ -1747,18 +1906,19 @@ const styles = StyleSheet.create({
   menuCard: {
     backgroundColor: C.branco,
     padding: 18,
-    borderRadius: 14,
+    borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: C.linha,
+    ...SOMBRA_SUAVE,
   },
 
   menuNumeroBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     backgroundColor: C.verdeClaro,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1766,7 +1926,7 @@ const styles = StyleSheet.create({
 
   menuNumero: {
     color: C.verde,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 'bold',
   },
 
@@ -1782,26 +1942,50 @@ const styles = StyleSheet.create({
   },
 
   menuDescricao: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 12,
     marginTop: 3,
   },
 
+  setaCirculo: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: C.fundo,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   seta: {
     color: C.marrom,
-    fontSize: 20,
+    fontSize: 17,
+    fontWeight: 'bold',
   },
 
   dica: {
     marginHorizontal: 20,
-    marginTop: 24,
-    padding: 22,
-    borderRadius: 16,
+    marginTop: 22,
+    padding: 24,
+    borderRadius: 22,
     backgroundColor: C.areia,
+    borderWidth: 1,
+    borderColor: C.areiaEscura,
+  },
+
+  dicaTopo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  dicaIcone: {
+    color: C.marrom,
+    fontSize: 14,
   },
 
   dicaTitulo: {
-    color: C.verde,
+    color: C.verdeEscuro,
+    fontFamily: FONTE_SERIFA,
     fontSize: 20,
     fontWeight: 'bold',
     lineHeight: 28,
@@ -1810,38 +1994,40 @@ const styles = StyleSheet.create({
 
   dicaTexto: {
     color: C.texto,
-    fontSize: 12,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 21,
     marginTop: 9,
   },
 
   // Formulários
   formulario: {
     backgroundColor: C.branco,
-    marginHorizontal: 19,
-    padding: 21,
-    borderRadius: 16,
+    marginHorizontal: 20,
+    padding: 22,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: C.linha,
+    ...SOMBRA_SUAVE,
   },
 
   formEtiqueta: {
     color: C.marrom,
     fontSize: 9,
-    letterSpacing: 2,
-    fontWeight: '600',
+    letterSpacing: 2.2,
+    fontWeight: '700',
   },
 
   formTitulo: {
     color: C.verde,
-    fontSize: 22,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 23,
     fontWeight: 'bold',
     marginTop: 6,
     marginBottom: 6,
   },
 
   formDescricao: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 12,
     lineHeight: 19,
     marginTop: 4,
@@ -1850,7 +2036,7 @@ const styles = StyleSheet.create({
   label: {
     color: C.texto,
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginTop: 15,
     marginBottom: 7,
   },
@@ -1859,9 +2045,9 @@ const styles = StyleSheet.create({
     backgroundColor: C.fundo,
     borderWidth: 1,
     borderColor: C.linha,
-    borderRadius: 10,
-    paddingHorizontal: 13,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     color: C.texto,
     fontSize: 13,
   },
@@ -1872,16 +2058,19 @@ const styles = StyleSheet.create({
 
   botaoPrincipal: {
     backgroundColor: C.verde,
-    padding: 15,
-    borderRadius: 10,
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    borderRadius: 14,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 22,
+    ...SOMBRA_SUAVE,
   },
 
   botaoPrincipalTexto: {
     color: C.branco,
     fontSize: 13,
     fontWeight: 'bold',
+    letterSpacing: 0.3,
   },
 
   listaTopo: {
@@ -1899,30 +2088,37 @@ const styles = StyleSheet.create({
 
   listaTitulo: {
     color: C.texto,
-    fontSize: 19,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 20,
     fontWeight: 'bold',
   },
 
   listaDescricao: {
-    color: C.cinza,
-    fontSize: 11,
-    marginTop: 4,
+    color: C.textoSuave,
+    fontSize: 12,
+    marginTop: 3,
   },
 
   vazio: {
     backgroundColor: C.areia,
     marginHorizontal: 20,
-    padding: 26,
-    borderRadius: 14,
+    padding: 28,
+    borderRadius: 20,
     alignItems: 'center',
   },
 
   vazioSemMargem: {
     backgroundColor: C.areia,
-    padding: 25,
-    borderRadius: 15,
+    padding: 26,
+    borderRadius: 20,
     alignItems: 'center',
     marginBottom: 20,
+  },
+
+  vazioEmoji: {
+    fontSize: 24,
+    color: C.marrom,
+    marginBottom: 8,
   },
 
   vazioTitulo: {
@@ -1933,7 +2129,7 @@ const styles = StyleSheet.create({
   },
 
   vazioTexto: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 12,
     lineHeight: 19,
     textAlign: 'center',
@@ -1945,18 +2141,19 @@ const styles = StyleSheet.create({
     backgroundColor: C.branco,
     marginHorizontal: 20,
     marginBottom: 12,
-    padding: 16,
-    borderRadius: 14,
+    padding: 18,
+    borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'flex-start',
     borderWidth: 1,
     borderColor: C.linha,
+    ...SOMBRA_SUAVE,
   },
 
   projetoNumero: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: C.verdeClaro,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1969,46 +2166,61 @@ const styles = StyleSheet.create({
 
   projetoInfo: {
     flex: 1,
-    marginLeft: 13,
+    marginLeft: 14,
+  },
+
+  projetoCabecalhoCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
   },
 
   projetoNome: {
     color: C.verde,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: 'bold',
+  },
+
+  ambienteBadge: {
+    backgroundColor: C.areia,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
   },
 
   projetoAmbiente: {
     color: C.marrom,
     fontSize: 11,
-    fontWeight: '600',
-    marginTop: 4,
+    fontWeight: '700',
   },
 
   projetoDescricao: {
-    color: C.cinza,
-    fontSize: 12,
-    lineHeight: 18,
+    color: C.textoSuave,
+    fontSize: 13,
+    lineHeight: 19,
     marginTop: 10,
   },
 
   verDetalhes: {
     color: C.marrom,
     fontSize: 11,
-    marginTop: 9,
+    fontWeight: '600',
+    marginTop: 10,
   },
 
   acoesLinha: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 12,
+    marginTop: 14,
   },
 
   editarBotao: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
     backgroundColor: C.verdeClaro,
   },
 
@@ -2019,9 +2231,9 @@ const styles = StyleSheet.create({
   },
 
   excluirBotao: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
     backgroundColor: C.erroFundo,
   },
 
@@ -2045,17 +2257,19 @@ const styles = StyleSheet.create({
 
   // Inspirações
   buscaContainer: {
-    marginHorizontal: 22,
+    marginHorizontal: 20,
   },
 
   buscaInput: {
     backgroundColor: C.branco,
-    borderRadius: 11,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: C.linha,
-    padding: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     color: C.texto,
     fontSize: 13,
+    ...SOMBRA_SUAVE,
   },
 
   categorias: {
@@ -2064,14 +2278,14 @@ const styles = StyleSheet.create({
   },
 
   categoriasConteudo: {
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     gap: 8,
   },
 
   categoriaBotao: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 20,
+    borderRadius: 22,
     backgroundColor: C.areia,
   },
 
@@ -2081,7 +2295,7 @@ const styles = StyleSheet.create({
 
   categoriaTexto: {
     color: C.texto,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
 
@@ -2091,11 +2305,22 @@ const styles = StyleSheet.create({
 
   inspiracaoCard: {
     backgroundColor: C.branco,
-    padding: 20,
-    borderRadius: 15,
-    marginBottom: 13,
+    borderRadius: 20,
+    marginBottom: 16,
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: C.linha,
+    ...SOMBRA_SUAVE,
+  },
+
+  inspiracaoImagem: {
+    width: '100%',
+    height: 165,
+    backgroundColor: C.areia,
+  },
+
+  inspiracaoCorpo: {
+    padding: 18,
   },
 
   inspiracaoFaixa: {
@@ -2104,52 +2329,66 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  inspiracaoNumero: {
-    color: C.marrom,
-    fontSize: 13,
-    fontWeight: 'bold',
+  inspiracaoBadge: {
+    backgroundColor: C.verdeClaro,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
 
-  inspiracaoCategoria: {
-    color: C.salvia,
-    fontSize: 9,
-    letterSpacing: 1,
+  inspiracaoNumero: {
+    color: C.cinza,
+    fontSize: 11,
     fontWeight: '600',
   },
 
-  inspiracaoTitulo: {
+  inspiracaoCategoria: {
     color: C.verde,
-    fontSize: 19,
+    fontSize: 9,
+    letterSpacing: 1.2,
+    fontWeight: '700',
+  },
+
+  inspiracaoTitulo: {
+    color: C.verdeEscuro,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 20,
     fontWeight: 'bold',
-    marginTop: 14,
+    marginTop: 12,
   },
 
   inspiracaoDescricao: {
-    color: C.cinza,
-    fontSize: 12,
+    color: C.textoSuave,
+    fontSize: 13,
     marginTop: 6,
-    lineHeight: 19,
+    lineHeight: 20,
   },
 
   // Plantas
   plantasConteudo: {
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     paddingBottom: 25,
   },
 
   voltar: {
-    marginBottom: 18,
+    marginBottom: 16,
+    alignSelf: 'flex-start',
+    backgroundColor: C.verdeClaro,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
 
   voltarTexto: {
     color: C.verde,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: 'bold',
   },
 
   plantasTitulo: {
     color: C.verde,
-    fontSize: 31,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 32,
     fontWeight: 'bold',
     marginTop: 8,
     marginBottom: 6,
@@ -2157,12 +2396,14 @@ const styles = StyleSheet.create({
 
   plantasHero: {
     backgroundColor: C.verde,
-    padding: 23,
-    borderRadius: 18,
+    padding: 24,
+    borderRadius: 22,
     minHeight: 185,
     justifyContent: 'center',
+    overflow: 'hidden',
     marginTop: 18,
     marginBottom: 28,
+    ...SOMBRA_SUAVE,
   },
 
   plantasHeroEmoji: {
@@ -2172,9 +2413,10 @@ const styles = StyleSheet.create({
 
   plantasHeroTitulo: {
     color: C.branco,
-    fontSize: 22,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 23,
     fontWeight: 'bold',
-    maxWidth: 260,
+    maxWidth: 280,
   },
 
   plantasHeroDescricao: {
@@ -2182,12 +2424,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 19,
     marginTop: 8,
-    maxWidth: 280,
+    maxWidth: 290,
   },
 
   plantasSecaoTitulo: {
     color: C.texto,
-    fontSize: 19,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 12,
   },
@@ -2195,8 +2438,8 @@ const styles = StyleSheet.create({
   filtro: {
     backgroundColor: C.verdeClaro,
     paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    borderRadius: 22,
     marginRight: 8,
   },
 
@@ -2206,7 +2449,7 @@ const styles = StyleSheet.create({
 
   filtroTexto: {
     color: C.verde,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
 
@@ -2215,17 +2458,18 @@ const styles = StyleSheet.create({
   },
 
   contador: {
-    backgroundColor: C.verdeClaro,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    backgroundColor: C.verde,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   contadorTexto: {
-    color: C.verde,
+    color: C.branco,
     fontWeight: 'bold',
+    fontSize: 13,
   },
 
   grade: {
@@ -2237,42 +2481,50 @@ const styles = StyleSheet.create({
   cardPlanta: {
     width: '48%',
     backgroundColor: C.branco,
-    borderRadius: 15,
-    marginBottom: 14,
+    borderRadius: 18,
+    marginBottom: 15,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: C.linha,
+    ...SOMBRA_SUAVE,
   },
 
   imagemPlanta: {
     width: '100%',
-    height: 125,
+    height: 135,
     backgroundColor: C.verdeClaro,
   },
 
   cardConteudo: {
-    padding: 11,
+    padding: 13,
   },
 
   plantaCategoria: {
     color: C.marrom,
     fontSize: 8,
-    letterSpacing: 1,
-    fontWeight: '600',
+    letterSpacing: 1.2,
+    fontWeight: '700',
   },
 
   plantaNome: {
-    color: C.verde,
-    fontSize: 14,
+    color: C.verdeEscuro,
+    fontSize: 15,
     fontWeight: 'bold',
     marginTop: 4,
-    marginBottom: 7,
+    marginBottom: 8,
+  },
+
+  cuidadoPill: {
+    backgroundColor: C.fundo,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    marginTop: 4,
   },
 
   cuidado: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 10,
-    marginTop: 4,
   },
 
   botaoExcluir: {
@@ -2285,27 +2537,29 @@ const styles = StyleSheet.create({
   botaoExcluirTexto: {
     color: C.erroTexto,
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 
   formularioPlantas: {
     backgroundColor: C.verdeClaro,
-    padding: 19,
-    borderRadius: 18,
+    padding: 22,
+    borderRadius: 22,
     marginTop: 22,
+    borderWidth: 1,
+    borderColor: '#D6DFCC',
   },
 
   opcoes: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 7,
+    gap: 8,
   },
 
   opcao: {
     backgroundColor: C.branco,
-    borderRadius: 18,
+    borderRadius: 20,
     paddingVertical: 9,
-    paddingHorizontal: 11,
+    paddingHorizontal: 13,
   },
 
   opcaoAtiva: {
@@ -2314,7 +2568,8 @@ const styles = StyleSheet.create({
 
   opcaoTexto: {
     color: C.verde,
-    fontSize: 10,
+    fontSize: 11,
+    fontWeight: '600',
   },
 
   opcaoTextoAtivo: {
@@ -2325,9 +2580,10 @@ const styles = StyleSheet.create({
   botaoCriar: {
     backgroundColor: C.verde,
     padding: 16,
-    borderRadius: 10,
+    borderRadius: 14,
     alignItems: 'center',
     marginTop: 22,
+    ...SOMBRA_SUAVE,
   },
 
   botaoCriarTexto: {
@@ -2337,16 +2593,16 @@ const styles = StyleSheet.create({
   },
 
   ajudaImagem: {
-    color: C.cinza,
-    fontSize: 10,
+    color: C.textoSuave,
+    fontSize: 11,
     marginTop: 7,
     lineHeight: 16,
   },
 
   previaImagem: {
     width: '100%',
-    height: 150,
-    borderRadius: 10,
+    height: 160,
+    borderRadius: 14,
     marginTop: 12,
     backgroundColor: C.branco,
   },
@@ -2354,13 +2610,23 @@ const styles = StyleSheet.create({
   // Perfil
   perfilTopo: {
     alignItems: 'center',
-    paddingVertical: 26,
+    paddingVertical: 24,
+  },
+
+  perfilAvatarAnel: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    borderWidth: 2,
+    borderColor: C.salvia,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   perfilAvatar: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: C.verde,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2368,13 +2634,15 @@ const styles = StyleSheet.create({
 
   perfilAvatarTexto: {
     color: C.branco,
+    fontFamily: FONTE_SERIFA,
     fontSize: 34,
     fontWeight: 'bold',
   },
 
   perfilNome: {
-    color: C.verde,
-    fontSize: 24,
+    color: C.verdeEscuro,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 25,
     fontWeight: 'bold',
     marginTop: 12,
   },
@@ -2383,35 +2651,46 @@ const styles = StyleSheet.create({
     color: C.marrom,
     fontSize: 12,
     fontWeight: '600',
-    marginTop: 3,
+    marginTop: 4,
   },
 
-  perfilDescricao: {
-    color: C.cinza,
-    fontSize: 12,
-    marginTop: 4,
+  perfilTag: {
+    backgroundColor: C.verdeClaro,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginTop: 10,
+  },
+
+  perfilTagTexto: {
+    color: C.verde,
+    fontSize: 9,
+    letterSpacing: 1.5,
+    fontWeight: '700',
   },
 
   perfilCard: {
     backgroundColor: C.branco,
     marginHorizontal: 20,
     padding: 22,
-    borderRadius: 16,
+    borderRadius: 20,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: C.linha,
+    ...SOMBRA_SUAVE,
   },
 
   perfilTitulo: {
     color: C.verde,
+    fontFamily: FONTE_SERIFA,
     fontSize: 20,
     fontWeight: 'bold',
-    marginTop: 10,
+    marginTop: 8,
   },
 
   perfilTexto: {
-    color: C.cinza,
-    fontSize: 12,
+    color: C.textoSuave,
+    fontSize: 13,
     lineHeight: 20,
     marginTop: 9,
   },
@@ -2428,13 +2707,14 @@ const styles = StyleSheet.create({
 
   perfilNumero: {
     color: C.verde,
-    fontSize: 26,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 27,
     fontWeight: 'bold',
     textAlign: 'center',
   },
 
   perfilLegenda: {
-    color: C.cinza,
+    color: C.textoSuave,
     fontSize: 11,
     marginTop: 3,
   },
@@ -2442,21 +2722,22 @@ const styles = StyleSheet.create({
   perfilLink: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 14,
+    alignItems: 'center',
+    paddingVertical: 15,
     borderBottomWidth: 1,
     borderBottomColor: C.linha,
   },
 
   perfilLinkTexto: {
     color: C.texto,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
   },
 
   botaoExcluirPerfil: {
     backgroundColor: C.erroFundo,
-    padding: 15,
-    borderRadius: 12,
+    padding: 16,
+    borderRadius: 14,
     alignItems: 'center',
     marginTop: 6,
   },
@@ -2474,56 +2755,78 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
 
+  rodapeLinha: {
+    width: 40,
+    height: 2,
+    backgroundColor: C.areiaEscura,
+    borderRadius: 2,
+    marginBottom: 18,
+  },
+
   rodapeLogo: {
     color: C.verde,
-    fontSize: 29,
+    fontFamily: FONTE_SERIFA,
+    fontSize: 28,
     fontWeight: 'bold',
   },
 
   rodapeTexto: {
-    color: C.cinza,
-    fontSize: 11,
-    marginTop: 5,
+    color: C.textoSuave,
+    fontSize: 12,
+    marginTop: 4,
   },
 
   rodapeFinal: {
     color: C.marrom,
     fontSize: 8,
     letterSpacing: 2,
-    marginTop: 12,
+    fontWeight: '700',
+    marginTop: 10,
   },
 
   espacoFinal: {
     height: 30,
   },
 
-  nav: {
-    minHeight: 67,
+  navWrapper: {
     backgroundColor: C.branco,
     borderTopWidth: 1,
     borderTopColor: C.linha,
+    alignItems: 'center',
+  },
+
+  nav: {
+    width: '100%',
+    maxWidth: 680,
+    minHeight: 68,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
 
   navItem: {
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 6,
+    borderRadius: 14,
+  },
+
+  navItemAtivo: {
+    backgroundColor: C.verdeClaro,
   },
 
   navIcone: {
     color: C.cinza,
-    fontSize: 20,
+    fontSize: 19,
   },
 
   navTexto: {
     color: C.cinza,
-    fontSize: 9,
-    marginTop: 4,
+    fontSize: 10,
+    marginTop: 3,
   },
 
   navAtivo: {
